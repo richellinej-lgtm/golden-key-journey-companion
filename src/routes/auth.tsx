@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -104,6 +104,13 @@ function AuthPage() {
               </Button>
             </div>
           )}
+          <p className="mt-8 text-[0.7rem] text-ivory/45">
+            Protected by our{" "}
+            <Link to="/privacy" className="underline underline-offset-4 hover:text-gold">
+              privacy policy
+            </Link>
+            .
+          </p>
         </div>
       </div>
     </div>

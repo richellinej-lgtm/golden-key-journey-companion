@@ -69,7 +69,12 @@ function Landing() {
           <p className="mt-5 text-navy/75">Access is extended personally by your concierge. If you are expecting an invitation, please check your email.</p>
         </div>
       </section>
-      <footer className="px-5 py-8 text-center text-xs tracking-widest text-ivory/50">© Golden Key Concierge · Sint Maarten</footer>
+      <footer className="px-5 py-8 text-center text-xs tracking-widest text-ivory/50">
+        © Golden Key Concierge · Sint Maarten ·{" "}
+        <Link to="/privacy" className="underline underline-offset-4 hover:text-gold">
+          Privacy
+        </Link>
+      </footer>
     </div>
   );
 }

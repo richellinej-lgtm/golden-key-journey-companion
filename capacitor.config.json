@@ -1,0 +1,14 @@
+{
+  "appId": "com.goldenkeyconcierge.prive",
+  "appName": "Golden Key Privé",
+  "webDir": "dist/client",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "always"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

@@ -82,12 +82,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Golden Key Privé — Private Travel Concierge" },
       { name: "description", content: "Your private itineraries, reservations and concierge by Golden Key Concierge, Sint Maarten." },
       { name: "author", content: "Golden Key Concierge" },
       { name: "theme-color", content: "#141f3d" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Privé" },
       { property: "og:title", content: "Golden Key Privé" },
       { property: "og:description", content: "Private travel concierge by Golden Key Concierge." },

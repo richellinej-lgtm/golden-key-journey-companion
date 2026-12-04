@@ -34,8 +34,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-0">
-      <header className="sticky top-0 z-40 bg-navy text-ivory shadow-elegant">
+    <div className="min-h-screen bg-background pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0">
+      <header className="sticky top-0 z-40 bg-navy text-ivory shadow-elegant pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-8">
           <Logo size={40} to={me?.isAdmin ? "/admin" : "/trips"} />
           <nav className="hidden items-center gap-1 md:flex">
