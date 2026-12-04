@@ -30,7 +30,7 @@ function TripsAdmin() {
   const navigate = useNavigate();
   const create = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.from("trips").insert({ title: "New journey", destination: "Sint Maarten", concierge_whatsapp: "17215550123" }).select().single();
+      const { data, error } = await supabase.from("trips").insert({ title: "New journey", destination: "Sint Maarten", concierge_whatsapp: "17215840828" }).select().single();
       if (error) throw error;
       return data;
     },
