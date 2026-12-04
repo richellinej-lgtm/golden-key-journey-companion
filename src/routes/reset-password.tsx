@@ -28,11 +28,11 @@ function ResetPassword() {
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (pw.length < 8) return toast.error("Please use at least 8 characters.");
+    if (pw.length < 8) { toast.error("Please use at least 8 characters."); return; }
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
-    if (error) return toast.error("This link has expired. Please request a new one.");
+    if (error) { toast.error("This link has expired. Please request a new one."); return; }
     toast.success("Your password is set. Welcome to Golden Key Privé.");
     navigate({ to: "/trips", replace: true });
   }

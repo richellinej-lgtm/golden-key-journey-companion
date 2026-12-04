@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/trips/$tripId")({
   notFoundComponent: () => (
     <div className="p-16 text-center"><h1 className="text-3xl">Journey not found</h1><Link to="/trips" className="mt-4 inline-block text-gold underline">Back to journeys</Link></div>
   ),
-  errorComponent: ({ error }: ErrorComponentProps) => <div className="p-16 text-center">{error.message}</div>,
+  errorComponent: ({ error }: ErrorComponentProps) => <div className="p-16 text-center">{error instanceof Error ? error.message : "Something went wrong."}</div>,
 });
 
 function TripPage() {
@@ -31,5 +31,5 @@ function TripPage() {
   const { data } = useSuspenseQuery(tripDetailQuery(tripId));
   const { data: me } = useSuspenseQuery(meQuery);
   if (!data.trip) return null;
-  return <TripView trip={data.trip} items={data.items} payments={data.payments} docs={data.docs} clientName={me?.fullName.split(" ")[0]} />;
+  return <TripView trip={data.trip} items={data.items} payments={data.payments} docs={data.docs} clientName={me?.fullName.split(" ")[0] ?? ""} />;
 }

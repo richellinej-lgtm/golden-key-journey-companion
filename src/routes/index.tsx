@@ -24,8 +24,8 @@ function Landing() {
         <div className="absolute inset-0 -z-10 bg-hero-fade" />
         <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 md:px-8">
           <Logo size={48} />
-          <Link to="/auth" className="rounded-sm border border-gold/70 px-4 py-2 text-xs uppercase tracking-[0.2em] text-gold hover:bg-gold hover:text-navy-deep">
-            Client sign in
+          <Link to="/auth" className="shrink-0 rounded-sm border border-gold/70 px-4 py-2 text-xs uppercase tracking-[0.2em] text-gold hover:bg-gold hover:text-navy-deep">
+            Sign in
           </Link>
         </header>
         <div className="mx-auto flex max-w-7xl flex-col justify-end px-5 pb-16 pt-[30vh] md:px-8 md:pb-24">

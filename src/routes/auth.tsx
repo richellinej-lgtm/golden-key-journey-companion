@@ -44,19 +44,20 @@ function AuthPage() {
     if (mode === "forgot") {
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
       setBusy(false);
-      if (error) return toast.error("We couldn't send the reset email. Please try again.");
+      if (error) { toast.error("We couldn't send the reset email. Please try again."); return; }
       toast.success("If an account exists, a reset link is on its way.");
-      return setMode("signin");
+      setMode("signin");
+      return;
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
-    if (error) return toast.error("Email or password is incorrect.");
+    if (error) { toast.error("Email or password is incorrect."); return; }
     await goHome();
   }
 
   async function oauth(provider: "google" | "lovable") {
     const r = await lovable.auth.signInWithOAuth(provider, { redirect_uri: `${window.location.origin}/auth` });
-    if (r.error) return toast.error("Sign-in was not completed. Access is by invitation only.");
+    if (r.error) { toast.error("Sign-in was not completed. Access is by invitation only."); return; }
     if (r.redirected) return;
     await goHome();
   }

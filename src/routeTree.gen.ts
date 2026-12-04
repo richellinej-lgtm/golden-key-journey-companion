@@ -16,7 +16,9 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as AuthenticatedExperiencesRouteImport } from './routes/_authenticated/experiences'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
+import { Route as AuthenticatedAdminCatalogRouteImport } from './routes/_authenticated/admin/catalog'
 import { Route as AuthenticatedAdminClientsRouteImport } from './routes/_authenticated/admin/clients'
+import { Route as AuthenticatedAdminRequestsRouteImport } from './routes/_authenticated/admin/requests'
 import { Route as AuthenticatedTripsIndexRouteImport } from './routes/_authenticated/trips.index'
 import { Route as AuthenticatedTripsTripIdRouteImport } from './routes/_authenticated/trips.$tripId'
 import { Route as AuthenticatedAdminPreviewTripIdRouteImport } from './routes/_authenticated/admin/preview.$tripId'
@@ -58,10 +60,22 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
+const AuthenticatedAdminCatalogRoute =
+  AuthenticatedAdminCatalogRouteImport.update({
+    id: '/catalog',
+    path: '/catalog',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminClientsRoute =
   AuthenticatedAdminClientsRouteImport.update({
     id: '/clients',
     path: '/clients',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminRequestsRoute =
+  AuthenticatedAdminRequestsRouteImport.update({
+    id: '/requests',
+    path: '/requests',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedTripsIndexRoute = AuthenticatedTripsIndexRouteImport.update({
@@ -100,7 +114,9 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/experiences': typeof AuthenticatedExperiencesRoute
+  '/admin/catalog': typeof AuthenticatedAdminCatalogRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
+  '/admin/requests': typeof AuthenticatedAdminRequestsRoute
   '/trips/$tripId': typeof AuthenticatedTripsTripIdRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/trips/': typeof AuthenticatedTripsIndexRoute
@@ -113,7 +129,9 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/experiences': typeof AuthenticatedExperiencesRoute
+  '/admin/catalog': typeof AuthenticatedAdminCatalogRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
+  '/admin/requests': typeof AuthenticatedAdminRequestsRoute
   '/trips/$tripId': typeof AuthenticatedTripsTripIdRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/trips': typeof AuthenticatedTripsIndexRoute
@@ -129,7 +147,9 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/_authenticated/experiences': typeof AuthenticatedExperiencesRoute
+  '/_authenticated/admin/catalog': typeof AuthenticatedAdminCatalogRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
+  '/_authenticated/admin/requests': typeof AuthenticatedAdminRequestsRoute
   '/_authenticated/trips/$tripId': typeof AuthenticatedTripsTripIdRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/trips/': typeof AuthenticatedTripsIndexRoute
@@ -145,7 +165,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/experiences'
+    | '/admin/catalog'
     | '/admin/clients'
+    | '/admin/requests'
     | '/trips/$tripId'
     | '/admin/'
     | '/trips/'
@@ -158,7 +180,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/experiences'
+    | '/admin/catalog'
     | '/admin/clients'
+    | '/admin/requests'
     | '/trips/$tripId'
     | '/admin'
     | '/trips'
@@ -173,7 +197,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/admin'
     | '/_authenticated/experiences'
+    | '/_authenticated/admin/catalog'
     | '/_authenticated/admin/clients'
+    | '/_authenticated/admin/requests'
     | '/_authenticated/trips/$tripId'
     | '/_authenticated/admin/'
     | '/_authenticated/trips/'
@@ -240,11 +266,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/catalog': {
+      id: '/_authenticated/admin/catalog'
+      path: '/catalog'
+      fullPath: '/admin/catalog'
+      preLoaderRoute: typeof AuthenticatedAdminCatalogRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/clients': {
       id: '/_authenticated/admin/clients'
       path: '/clients'
       fullPath: '/admin/clients'
       preLoaderRoute: typeof AuthenticatedAdminClientsRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/requests': {
+      id: '/_authenticated/admin/requests'
+      path: '/requests'
+      fullPath: '/admin/requests'
+      preLoaderRoute: typeof AuthenticatedAdminRequestsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/trips/': {
@@ -286,7 +326,9 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteRouteChildren {
+  AuthenticatedAdminCatalogRoute: typeof AuthenticatedAdminCatalogRoute
   AuthenticatedAdminClientsRoute: typeof AuthenticatedAdminClientsRoute
+  AuthenticatedAdminRequestsRoute: typeof AuthenticatedAdminRequestsRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminPreviewTripIdRoute: typeof AuthenticatedAdminPreviewTripIdRoute
   AuthenticatedAdminTripsTripIdRoute: typeof AuthenticatedAdminTripsTripIdRoute
@@ -295,7 +337,9 @@ interface AuthenticatedAdminRouteRouteChildren {
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
+    AuthenticatedAdminCatalogRoute: AuthenticatedAdminCatalogRoute,
     AuthenticatedAdminClientsRoute: AuthenticatedAdminClientsRoute,
+    AuthenticatedAdminRequestsRoute: AuthenticatedAdminRequestsRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
     AuthenticatedAdminPreviewTripIdRoute: AuthenticatedAdminPreviewTripIdRoute,
     AuthenticatedAdminTripsTripIdRoute: AuthenticatedAdminTripsTripIdRoute,

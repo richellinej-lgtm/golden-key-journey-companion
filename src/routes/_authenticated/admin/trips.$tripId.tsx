@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_authenticated/admin/trips/$tripId")({
   },
   component: Editor,
   notFoundComponent: () => <p className="p-10">Itinerary not found. <Link to="/admin/trips" className="text-gold underline">Back</Link></p>,
-  errorComponent: ({ error }: ErrorComponentProps) => <p className="p-10">{error.message}</p>,
+  errorComponent: ({ error }: ErrorComponentProps) => <p className="p-10">{error instanceof Error ? error.message : "Something went wrong."}</p>,
 });
 
 function useRefresh(tripId: string) {

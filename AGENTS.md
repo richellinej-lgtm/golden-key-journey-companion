@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Roles live in public.user_roles (admin/client); first account ever created becomes admin via the handle_new_user trigger. Why: invite-only, no self-signup.
+- Clients are rows in public.clients; an auth user is linked by matching email at account creation (invite). Why: admins can prepare clients and trips before inviting.
+- Client visibility goes through public.can_view_trip(): published, non-template trips assigned via trip_clients. Why: one RLS rule for trips, items, docs, payments and storage.
+- Private files live in bucket trip-files under `<trip_id>/...`; images stored as `private:<path>` render via PrivateImage signed URLs. Why: storage RLS keys on the first folder.
+- Payments are external links only; never process cards in-app.

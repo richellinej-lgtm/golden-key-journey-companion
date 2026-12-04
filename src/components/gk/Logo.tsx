@@ -12,7 +12,7 @@ export function Logo({ size = 44, withText = true, to = "/" }: { size?: number; 
         style={{ width: size, height: size }}
       />
       {withText && (
-        <span className="leading-none">
+        <span className="hidden leading-none min-[400px]:block">
           <span className="block font-serif text-xl tracking-wide text-gold">Golden Key Privé</span>
           <span className="eyebrow block pt-1 text-[0.55rem] text-ivory/60">by Golden Key Concierge</span>
         </span>
