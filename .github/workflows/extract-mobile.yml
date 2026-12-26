@@ -1,0 +1,28 @@
+name: Extract Golden Key Prive
+
+on:
+  push:
+    branches:
+      - golden-key-prive-mobile
+    paths:
+      - '.github/workflows/extract-mobile.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract mobile application
+        run: |
+          test ! -e mobile
+          echo "062d2769ae5f2c718254ffbacb4a9154fb8f6b1918a98d47895441765cc50fbb  Golden_Key_Prive_GitHub_Upload.zip" | sha256sum -c
+          unzip Golden_Key_Prive_GitHub_Upload.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile
+          git rm Golden_Key_Prive_GitHub_Upload.zip
+          git commit -m "Add Golden Key Prive mobile application"
+          git push origin HEAD:golden-key-prive-mobile
