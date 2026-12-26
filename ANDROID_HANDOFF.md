@@ -42,11 +42,46 @@ render from their payload: row-level security filters inserts and updates, but n
 
 When a client loses access (payment record voided, invoice changed, journey unpublished) the
 changed row is no longer visible to them, so the database also bumps `trip_clients.synced_at`
-on their own traveller row; that update is the signal. Also refetch when the app returns to the
+on their own traveller row (signal used by version 1.1) and `client_sync.bumped_at` on their
+account row (signal for version 1.2 onwards). Also refetch when the app returns to the
 foreground.
 
-Experience requests: with a `trip_id` the client needs access to that journey; without one the
-client account must be active.
+## Security update of 26 Dec 2026 (Phase 1, live in the database now)
+
+Version 1.1 keeps working without a rebuild. What changed in the database:
+
+- Experience requests: `status` sent by a client is ignored and stored as `new`. Do not send it,
+  and never show a status other than the one read back from the database.
+- Experience requests: `experience_id`, when present, must be an experience with `active = true`
+  (the catalogue query already returns only those). A request without `experience_id` is still
+  accepted. With a `trip_id` the client needs access to that journey; without one the client
+  account must be active. Clients cannot update or delete a request.
+- `has_role(_user_id, _role)` answers only for the caller's own user id; for any other id it
+  returns false. Read the caller's roles from `user_roles` (own rows) or call it with the own id.
+- New table `client_sync (user_id, bumped_at)`: one row per client account, readable only by
+  that account, with Realtime enabled. `bumped_at` changes whenever an administrator changes
+  that client's assignments, invoices, verified payments, access status or active switch.
+
+## Required for version 1.2
+
+1. Live refresh: add `client_sync` to the Realtime subscription (same channel, event `*`, no
+   filter needed because row-level security returns only the own row). Treat it exactly like the
+   other tables: debounce, then refetch the journeys list, `my_locked_trips()` and the open
+   journey. Keep the existing tables in the subscription.
+2. Stop relying on `trip_clients` for anything shown on screen or for the refresh signal. After
+   1.2 is installed and tested, clients will no longer receive `trip_clients` rows for journeys
+   that are draft, archived, templates or revoked, and no update events for them. Locked and
+   open journeys must come only from `my_locked_trips()` and `trips`.
+3. Signed links: request private image links for 300 seconds and renew them while the image is
+   on screen (the web portal renews after 240 seconds); request document links for 60 seconds at
+   the moment the user taps the document. Never store a signed link.
+4. Experience request form: send `experience_id`, optional `trip_id`, `preferred_date`,
+   `guests`, `notes`; omit `status`; omit `user_id` (the database fills it) or send the own id.
+5. On a failed request insert (HTTP 403, code 42501) show "This request could not be sent" and
+   refetch the catalogue and journeys; the experience was hidden or access changed.
+6. Test with the fictional accounts: locked journey, administrator records $500 (unlocks within
+   seconds), administrator removes it (locks within seconds) with the app subscribed to
+   `client_sync` only, to prove it no longer needs `trip_clients`.
 
 ## Test accounts
 

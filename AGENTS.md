@@ -36,3 +36,5 @@ use the editor.
 - payments.amount_paid and status are derived by trigger from public.payment_receipts (admin-only); never write them directly. src/lib/access.ts mirrors the rule for display only. Why: access depends on verified payments, so they need an audit trail.
 - Private files live in bucket trip-files under `<trip_id>/...`; images stored as `private:<path>` render via PrivateImage signed URLs. Why: storage RLS keys on the first folder.
 - Payments are external links only; never process cards in-app.
+- public.client_sync (one timestamp per client account, own row readable) is the live-refresh signal; triggers bump it from trip_clients and clients changes. Why: lets assignment rows be hidden from clients without breaking live locking; trip_clients.synced_at stays until the mobile app has moved over.
+- Invitation links only use origins from src/lib/invite-origin.ts; has_role() answers only for the caller. Why: no redirect to unapproved sites, no role lookup of other accounts.

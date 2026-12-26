@@ -13,6 +13,6 @@
 - [ ] User decisions still open: move real bookings from "granted" to the payment rule one by one; 50% fixed vs per journey
 
 ## Pre-launch security remediation (approved in phases; plan in .lovable/plan.md)
-- [ ] Phase 1 (approved): table snapshots + rollback script; database rules (request status forced to new, active experiences only, own-role lookup, no first-admin rule, deactivated clients not linked, client_sync refresh signal added alongside the old one); web code (5 min image links, 1 min document links, invitation address list, listen to client_sync); tests with fictional accounts; Android 1.1 compatibility check; ANDROID_HANDOFF.md; report
+- [x] Phase 1: snapshots and rollback script in Files (security-phase1/), database rules live, web code changed but not published, 66 scenario checks and unit tests passed, ANDROID_HANDOFF.md updated
 - [ ] Waiting on user approval: publish the web portal
 - [ ] Waiting on Android 1.2 built, installed and tested, then user approval: hide draft and revoked assignments; require a recorded invitation before linking a new account
