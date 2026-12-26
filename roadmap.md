@@ -16,6 +16,6 @@
 - [x] Phase 1: snapshots and rollback script in Files (security-phase1/), database rules live, web code changed but not published, 66 scenario checks and unit tests passed, ANDROID_HANDOFF.md updated
 - [x] Follow-up fixes (rescan findings): verified email + recorded invitation from a current admin before linking, request timestamps and access history set by the database; rollback in Files (security-phase1b/); 18 checks passed, records unchanged
 - [x] Approved test invitation sent through the published portal to richellinej+test2@gmail.com for Richelline James — TEST 2; sender recorded, email unverified and client not linked yet
-- [ ] Waiting on user: open that invitation and privately save a password, then confirm the result so link-on-verification and password setup can be checked end to end
+- [x] Invitation and private password setup confirmed: user screenshot shows published client dashboard; email verified, password set and TEST 2 client linked; no journeys assigned to this invitation-only test account
 - [ ] Waiting on user approval: publish the web portal
 - [ ] Waiting on Android 1.2 built, installed and tested, then user approval: hide draft and revoked assignments
