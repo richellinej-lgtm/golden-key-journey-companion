@@ -1,10 +1,12 @@
-import { Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { usePortal } from "../../lib/portal";
-import { daysUntil, dateLabel, localDate } from "../../lib/model";
+import { daysUntil, dateLabel, formatMoney, localDate } from "../../lib/model";
+import { isExternalHttpsLink } from "../../lib/payment-access";
 import {
   Body,
+  Button,
   C,
   Card,
   DataGate,
@@ -17,6 +19,7 @@ import {
   Screen,
   Section,
   serif,
+  openHttps,
 } from "../../components/ui";
 export default function Journeys() {
   const { data } = usePortal();
@@ -83,6 +86,31 @@ export default function Journeys() {
           ))}
           {!upcoming.length && <Empty text="No upcoming journeys." />}
         </Section>
+        {!!data?.lockedJourneys.length && (
+          <Section>
+            <Heading>Awaiting confirmation</Heading>
+            {data.lockedJourneys.map((t) => (
+              <Card key={`${t.trip_id}-${t.currency}`}>
+                <View style={{ padding: 18, gap: 9 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+                    <Ionicons name="lock-closed-outline" size={17} color={C.goldDark} />
+                    <Eyebrow>Private journey · Locked</Eyebrow>
+                  </View>
+                  <Heading style={{ fontSize: 25 }}>{t.title}</Heading>
+                  <Body>{t.destination} · {dateLabel(t.start_date)} – {dateLabel(t.end_date)}</Body>
+                  {Number(t.amount_due) > 0 && t.currency ? <>
+                    <Body>Verified payment: {formatMoney(Number(t.amount_verified), t.currency)} of {formatMoney(Number(t.amount_due), t.currency)}</Body>
+                    <Body>Deposit still needed: {formatMoney(Number(t.deposit_needed), t.currency)}</Body>
+                  </> : <Body>Your concierge is preparing your invoice.</Body>}
+                  <Body>Your itinerary becomes available once your concierge verifies payment or grants access.</Body>
+                  {t.payment_link && isExternalHttpsLink(t.payment_link) ? (
+                    <Button title="Open secure payment link" icon="open-outline" onPress={() => void openHttps(t.payment_link!).catch(() => Alert.alert("Payment link unavailable", "Please contact your concierge."))} />
+                  ) : <Body style={{ fontSize: 13 }}>Contact your concierge for payment instructions.</Body>}
+                </View>
+              </Card>
+            ))}
+          </Section>
+        )}
         {past.length > 0 && (
           <Section>
             <Heading>Past journeys</Heading>

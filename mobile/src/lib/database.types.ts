@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       clients: {
         Row: {
+          access_enabled: boolean
           created_at: string
           email: string
           full_name: string
@@ -28,6 +29,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_enabled?: boolean
           created_at?: string
           email: string
           full_name: string
@@ -39,6 +41,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          access_enabled?: boolean
           created_at?: string
           email?: string
           full_name?: string
@@ -209,10 +212,59 @@ export type Database = {
           },
         ]
       }
+      payment_receipts: {
+        Row: {
+          amount: number
+          id: string
+          note: string | null
+          payment_id: string
+          received_on: string
+          reference: string | null
+          verified_at: string
+          verified_by: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          id?: string
+          note?: string | null
+          payment_id: string
+          received_on?: string
+          reference?: string | null
+          verified_at?: string
+          verified_by?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          amount?: number
+          id?: string
+          note?: string | null
+          payment_id?: string
+          received_on?: string
+          reference?: string | null
+          verified_at?: string
+          verified_by?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_receipts_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount: number
           amount_paid: number
+          client_id: string | null
           created_at: string
           currency: string
           description: string
@@ -226,6 +278,7 @@ export type Database = {
         Insert: {
           amount?: number
           amount_paid?: number
+          client_id?: string | null
           created_at?: string
           currency?: string
           description: string
@@ -238,6 +291,7 @@ export type Database = {
         Update: {
           amount?: number
           amount_paid?: number
+          client_id?: string | null
           created_at?: string
           currency?: string
           description?: string
@@ -249,6 +303,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "payments_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "payments_trip_id_fkey"
             columns: ["trip_id"]
             isOneToOne: false
@@ -259,16 +320,28 @@ export type Database = {
       }
       trip_clients: {
         Row: {
+          access_changed_at: string | null
+          access_changed_by: string | null
+          access_status: Database["public"]["Enums"]["trip_access"]
           client_id: string
+          synced_at: string
           trip_id: string
         }
         ComputedFields: never
         Insert: {
+          access_changed_at?: string | null
+          access_changed_by?: string | null
+          access_status?: Database["public"]["Enums"]["trip_access"]
           client_id: string
+          synced_at?: string
           trip_id: string
         }
         Update: {
+          access_changed_at?: string | null
+          access_changed_by?: string | null
+          access_status?: Database["public"]["Enums"]["trip_access"]
           client_id?: string
+          synced_at?: string
           trip_id?: string
         }
         Relationships: [
@@ -400,13 +473,54 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      applicable_payments: {
+        Args: { _client_id: string; _trip_id: string }
+        Returns: {
+          amount: number
+          amount_paid: number
+          client_id: string | null
+          created_at: string
+          currency: string
+          description: string
+          due_date: string | null
+          id: string
+          payment_link: string | null
+          status: Database["public"]["Enums"]["payment_status"]
+          trip_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "payments"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       can_view_trip: { Args: { _trip_id: string }; Returns: boolean }
+      deposit_met: {
+        Args: { _client_id: string; _trip_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      my_locked_trips: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_due: number
+          amount_verified: number
+          currency: string
+          deposit_needed: number
+          destination: string
+          end_date: string
+          payment_link: string
+          start_date: string
+          title: string
+          trip_id: string
+        }[]
       }
     }
     Enums: {
@@ -422,6 +536,7 @@ export type Database = {
         | "other"
       payment_status: "pending" | "partial" | "paid" | "overdue"
       request_status: "new" | "in_progress" | "confirmed" | "declined"
+      trip_access: "auto" | "granted" | "revoked"
       trip_status: "draft" | "published" | "archived"
     }
     CompositeTypes: {
@@ -563,6 +678,7 @@ export const Constants = {
       ],
       payment_status: ["pending", "partial", "paid", "overdue"],
       request_status: ["new", "in_progress", "confirmed", "declined"],
+      trip_access: ["auto", "granted", "revoked"],
       trip_status: ["draft", "published", "archived"],
     },
   },

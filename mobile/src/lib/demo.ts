@@ -108,6 +108,7 @@ const trip: Journey = {
     {
       id: "demo-pay",
       trip_id: "demo-trip",
+      client_id: null,
       amount: 3200,
       amount_paid: 1600,
       currency: "USD",
@@ -151,6 +152,7 @@ const experience = (
 export const demoPortal: Portal = {
   name: "Alexandra",
   email: "demo@example.invalid",
+  lockedJourneys: [{trip_id: "demo-locked", title: "A Mediterranean Retreat", destination: "Amalfi Coast", start_date: day(65), end_date: day(71), currency: "USD", amount_due: 2400, amount_verified: 0, deposit_needed: 1200, payment_link: null}],
   journeys: [
     trip,
     {

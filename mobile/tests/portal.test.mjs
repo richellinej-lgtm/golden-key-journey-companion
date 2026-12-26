@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {demoPortal} from '../src/lib/demo.ts';
-import {sortedBookings, timeLabel, daysUntil} from '../src/lib/model.ts';
+import {sortedBookings, timeLabel, daysUntil, applicablePayments} from '../src/lib/model.ts';
 import {isExternalHttpsLink, summarizePayments} from '../src/lib/payment-access.ts';
 
 test('demo data is fictional, with no outgoing payment or WhatsApp link', ()=>{
@@ -9,6 +9,16 @@ test('demo data is fictional, with no outgoing payment or WhatsApp link', ()=>{
   assert.ok(demoPortal.journeys.every(j=>j.concierge_whatsapp===null));
   assert.ok(demoPortal.journeys.every(j=>j.payments.every(p=>p.payment_link===null)));
   assert.ok(demoPortal.journeys[0].bookings.length>=5);
+  assert.ok(demoPortal.lockedJourneys.every(j=>j.payment_link===null && !demoPortal.journeys.some(open=>open.id===j.trip_id)));
+});
+test('separately invoiced travellers do not owe shared or other traveller invoices', ()=>{
+  const template=demoPortal.journeys[0].payments[0];
+  const shared={...template,id:'shared',client_id:null};
+  const mine={...template,id:'mine',client_id:'A'};
+  const other={...template,id:'other',client_id:'B'};
+  assert.deepEqual(applicablePayments([shared,mine,other],'A'),[mine]);
+  assert.deepEqual(applicablePayments([shared,mine,other],'C'),[shared]);
+  assert.deepEqual(applicablePayments([other],'A'),[]);
 });
 test('bookings order by local destination date and time', ()=>{
   const items=sortedBookings([...demoPortal.journeys[0].bookings].reverse());

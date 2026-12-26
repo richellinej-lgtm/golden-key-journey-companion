@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { AppState } from "react-native";
 import { allowDemo, backend, loadPortal, manageRefresh } from "./backend";
 import { demoPortal } from "./demo";
 import type { Portal, Request } from "./model";
@@ -39,12 +40,18 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     [loading, setLoading] = useState(false),
     [error, setError] = useState<string | null>(null);
   const generation = useRef(0);
+  const authUser = useRef<string | undefined>(undefined);
   const userId = session?.user.id;
   useEffect(() => {
     if (!backend) return;
     const client = backend;
     const cleanup = manageRefresh();
     const sub = client.auth.onAuthStateChange((_event, next) => {
+      if (authUser.current !== next?.user.id) {
+        authUser.current = next?.user.id;
+        ++generation.current;
+        setData(null);
+      }
       setSession(next);
       setReady(true);
     });
@@ -82,6 +89,44 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     if (userId && !demo) void refresh();
     return () => {
       ++generation.current;
+    };
+  }, [userId, demo, refresh]);
+  useEffect(() => {
+    if (!backend || !userId || demo) return;
+    const client = backend;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let alive = true;
+    const invalidate = () => {
+      if (!alive) return;
+      ++generation.current;
+      setData(null);
+      if (timeout) clearTimeout(timeout);
+      timeout = setTimeout(() => { if (alive && AppState.currentState !== "background") void refresh(); }, 400);
+    };
+    const channel = client.channel(`private-portal-${userId}-${Date.now()}`);
+    for (const table of ["trips", "itinerary_items", "trip_documents", "payments", "trip_clients", "clients"]) {
+      // Never render event data. Refetch through RLS, including on DELETE or access changes.
+      channel.on("postgres_changes", { event: "*", schema: "public", table }, invalidate);
+    }
+    channel.subscribe((status) => { if (status === "SUBSCRIBED") invalidate(); });
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state === "active") invalidate();
+      else if (state === "background") {
+        if (timeout) clearTimeout(timeout);
+        ++generation.current;
+        setData(null);
+      }
+    });
+    // A foreground poll covers connection loss and events not delivered due to RLS.
+    const poll = setInterval(() => {
+      if (AppState.currentState === "active") void refresh();
+    }, 30000);
+    return () => {
+      alive = false;
+      if (timeout) clearTimeout(timeout);
+      clearInterval(poll);
+      appState.remove();
+      void client.removeChannel(channel);
     };
   }, [userId, demo, refresh]);
   async function signIn(email: string, password: string) {

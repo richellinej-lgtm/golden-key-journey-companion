@@ -10,10 +10,21 @@ export type Journey = Trip & {
   payments: Payment[];
   documents: TravelDocument[];
 };
+export type LockedJourney = Omit<Database["public"]["Functions"]["my_locked_trips"]["Returns"][number], "payment_link" | "start_date" | "end_date"> & {
+  payment_link: string | null;
+  start_date: string | null;
+  end_date: string | null;
+};
+// A separately invoiced traveller owes their own invoices, not the shared invoice as well.
+export function applicablePayments(payments: Payment[], clientId: string) {
+  const own = payments.filter((p) => p.client_id === clientId);
+  return own.length ? own : payments.filter((p) => p.client_id === null);
+}
 export type Portal = {
   name: string;
   email: string;
   journeys: Journey[];
+  lockedJourneys: LockedJourney[];
   experiences: Experience[];
   requests: Request[];
 };

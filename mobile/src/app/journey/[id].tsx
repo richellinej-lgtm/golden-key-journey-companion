@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
-import { Redirect, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { usePortal } from "../../lib/portal";
 import { dateLabel, formatMoney, sortedBookings } from "../../lib/model";
@@ -54,6 +54,7 @@ export default function Journey() {
         <DataGate>
           <Section>
             <Empty text="This journey is not currently available to your account." />
+            <Button title="Back to journeys" onPress={() => router.replace("/(tabs)")} />
           </Section>
         </DataGate>
       </Screen>

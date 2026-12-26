@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { AppState, Platform } from "react-native";
 import type { Database } from "./database.types";
 import type { Journey, Portal } from "./model";
+import { applicablePayments } from "./model";
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? "";
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ?? "";
 // Never accept an elevated key. A legacy anon JWT is permitted only if its public role is anon.
@@ -119,11 +120,13 @@ export async function loadPortal(userId: string): Promise<Portal> {
   const client = backend;
   const me = await client
     .from("clients")
-    .select("id,full_name,email")
+    .select("id,full_name,email,access_enabled")
     .eq("user_id", userId)
     .maybeSingle();
   failure(me.error);
   if (!me.data) throw new Error("Your concierge has not activated your client access yet.");
+  if (!me.data.access_enabled) throw new Error("Your client access is paused. Please contact your concierge.");
+  const clientId = me.data.id;
   const ass = await client.from("trip_clients").select("trip_id").eq("client_id", me.data.id);
   failure(ass.error);
   const ids = (ass.data ?? []).map((a) => a.trip_id);
@@ -138,7 +141,7 @@ export async function loadPortal(userId: string): Promise<Portal> {
     : { data: [], error: null };
   failure(trips.error);
   const visible = (trips.data ?? []).map((t) => t.id);
-  const [items, payments, docs, experiences, requests] = await Promise.all([
+  const [items, payments, docs, experiences, requests, locked] = await Promise.all([
     visible.length
       ? client.from("itinerary_items").select("*").in("trip_id", visible)
       : { data: [], error: null },
@@ -154,18 +157,27 @@ export async function loadPortal(userId: string): Promise<Portal> {
       .select("*")
       .eq("user_id", userId)
       .order("created_at", { ascending: false }),
+    client.rpc("my_locked_trips"),
   ]);
-  for (const r of [items, payments, docs, experiences, requests]) failure(r.error);
-  const journeys: Journey[] = (trips.data ?? []).map((t) => ({
+  for (const r of [items, payments, docs, experiences, requests, locked]) failure(r.error);
+  // Refetch access after children are loaded so a concurrent revocation cannot leave orphaned details.
+  const confirmed = visible.length ? await client.from("trips").select("id").in("id", visible).eq("status", "published").eq("is_template", false) : {data: [], error: null};
+  failure(confirmed.error);
+  const stillActive = await client.from("clients").select("access_enabled").eq("id", clientId).eq("user_id", userId).maybeSingle();
+  failure(stillActive.error);
+  if (!stillActive.data?.access_enabled) throw new Error("Your client access is paused. Please contact your concierge.");
+  const allowed = new Set((confirmed.data ?? []).map((t) => t.id));
+  const journeys: Journey[] = (trips.data ?? []).filter((t) => allowed.has(t.id)).map((t) => ({
     ...t,
     bookings: (items.data ?? []).filter((i) => i.trip_id === t.id),
-    payments: (payments.data ?? []).filter((p) => p.trip_id === t.id),
+    payments: applicablePayments((payments.data ?? []).filter((p) => p.trip_id === t.id), clientId),
     documents: (docs.data ?? []).filter((d) => d.trip_id === t.id),
   }));
   return {
     name: me.data.full_name,
     email: me.data.email,
     journeys,
+    lockedJourneys: (locked.data ?? []).filter((t) => !allowed.has(t.trip_id)),
     experiences: experiences.data ?? [],
     requests: requests.data ?? [],
   };
