@@ -45,7 +45,7 @@ export const experiencesQuery = queryOptions({
 });
 
 export async function openDocument(path: string) {
-  const { data, error } = await supabase.storage.from("trip-files").createSignedUrl(path, 300);
+  const { data, error } = await supabase.storage.from("trip-files").createSignedUrl(path, 60);
   if (error) throw error;
   window.open(data.signedUrl, "_blank", "noopener");
 }

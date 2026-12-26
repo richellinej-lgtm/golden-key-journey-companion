@@ -43,6 +43,13 @@
       "when": 1798318092499,
       "tag": "0005_payment_access_live_signal_and_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798324612677,
+      "tag": "0006_security_phase1",
+      "breakpoints": true
     }
   ]
 }
