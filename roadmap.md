@@ -11,3 +11,8 @@
 - [ ] After the user's review: remove the TEST clients, journeys and invoices
 - [ ] Android app (outside this project): locked journey cards and live refresh, per ANDROID_HANDOFF.md
 - [ ] User decisions still open: move real bookings from "granted" to the payment rule one by one; 50% fixed vs per journey
+
+## Pre-launch security remediation (plan in .lovable/plan.md, awaiting user approval)
+- [ ] Waiting on user approval: apply database rules (request status, active experiences, admin lookup, account creation, refresh signal), web code (shorter links, invitation address list), tests, rescan
+- [ ] After approval and tests: publish the web portal (separate approval)
+- [ ] After the updated Android build is installed: hide draft and revoked assignments (step 6b)
