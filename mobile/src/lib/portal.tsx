@@ -11,6 +11,7 @@ import type { Session } from "@supabase/supabase-js";
 import { AppState } from "react-native";
 import { allowDemo, backend, loadPortal, manageRefresh } from "./backend";
 import { demoPortal } from "./demo";
+import { refreshTables, isSyncTestOnly, isRequestAccessError } from "./security-policy";
 import type { Portal, Request } from "./model";
 type Context = {
   session: Session | null;
@@ -104,7 +105,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
       timeout = setTimeout(() => { if (alive && AppState.currentState !== "background") void refresh(); }, 400);
     };
     const channel = client.channel(`private-portal-${userId}-${Date.now()}`);
-    for (const table of ["trips", "itinerary_items", "trip_documents", "payments", "trip_clients", "clients"]) {
+    for (const table of refreshTables(isSyncTestOnly)) {
       // Never render event data. Refetch through RLS, including on DELETE or access changes.
       channel.on("postgres_changes", { event: "*", schema: "public", table }, invalidate);
     }
@@ -119,7 +120,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     });
     // A foreground poll covers connection loss and events not delivered due to RLS.
     const poll = setInterval(() => {
-      if (AppState.currentState === "active") void refresh();
+      if (!isSyncTestOnly && AppState.currentState === "active") void refresh();
     }, 30000);
     return () => {
       alive = false;
@@ -177,7 +178,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (!backend || !session) throw new Error("Please sign in again.");
-    const { error } = await backend.from("experience_requests").insert({
+    const { error, status } = await backend.from("experience_requests").insert({
       experience_id: experienceId,
       trip_id: tripId,
       preferred_date: date,
@@ -185,7 +186,13 @@ export function PortalProvider({ children }: { children: ReactNode }) {
       notes: notes || null,
       user_id: session.user.id,
     });
-    if (error) throw new Error("Unable to submit your request. Please try again.");
+    if (error) {
+      if (isRequestAccessError(error.code, status)) {
+        await refresh();
+        throw new Error("This request could not be sent");
+      }
+      throw new Error("Unable to submit your request. Please try again.");
+    }
     await refresh();
   }
   return (

@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  AppState,
   Image,
   ImageBackground,
   Linking,
@@ -16,10 +17,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { usePortal } from "../lib/portal";
 import { signedFile } from "../lib/backend";
 import { isExternalHttpsLink } from "../lib/payment-access";
+import { isSyncTestOnly } from "../lib/security-policy";
 export const C = {
   navy: "#10213C",
   deep: "#0C1830",
@@ -42,28 +44,51 @@ const img: Record<string, ImageSourcePropType> = {
   "kyoto.jpg": require("../../assets/journeys/kyoto.jpg"),
 };
 export function usePhoto(url: string | null | undefined) {
-  const [remote, setRemote] = useState<string | null>(null);
+  const [remote, setRemote] = useState<{ path: string; uri: string } | null>(null);
   const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let active = true;
+  useFocusEffect(useCallback(() => {
     setRemote(null);
     setFailed(false);
-    if (url?.startsWith("private:"))
-      signedFile(url.slice(8))
-        .then((v) => {
-          if (active) setRemote(v);
-        })
-        .catch(() => {});
+    if (!url?.startsWith("private:")) return;
+    const path = url.slice(8);
+    let active = true;
+    let generation = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      ++generation;
+      if (timer) clearTimeout(timer);
+      setRemote(null);
+    };
+    const renew = async () => {
+      const g = ++generation;
+      if (timer) clearTimeout(timer);
+      try {
+        const uri = await signedFile(path, "image");
+        if (!active || g !== generation) return;
+        setRemote({ path, uri });
+        setFailed(false);
+        timer = setTimeout(() => void renew(), 240000);
+      } catch {
+        if (active && g === generation) setRemote(null);
+      }
+    };
+    if (AppState.currentState !== "background") void renew();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void renew();
+      else stop();
+    });
     return () => {
       active = false;
+      stop();
+      sub.remove();
     };
-  }, [url]);
+  }, [url]));
   const asset = url?.startsWith("/images/") ? img[url.split("/").pop() ?? ""] : null;
   const source: ImageSourcePropType = failed
     ? img["sxm-bay.jpg"]!
     : (asset ??
-      (remote
-        ? { uri: remote }
+      (remote && remote.path === url?.slice(8)
+        ? { uri: remote.uri }
         : url && isExternalHttpsLink(url)
           ? { uri: url }
           : img["sxm-bay.jpg"]!));
@@ -271,6 +296,11 @@ export function Screen({
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1, backgroundColor: C.navy }}>
       <Brand back={back} />
+      {isSyncTestOnly && (
+        <Text style={{ textAlign: "center", padding: 6, backgroundColor: "#EAE0C7", color: C.navy, fontSize: 11 }}>
+          INTERNAL TEST · PRIVATE REFRESH SIGNAL
+        </Text>
+      )}
       {p.demo && (
         <Text
           style={{

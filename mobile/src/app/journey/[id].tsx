@@ -43,7 +43,7 @@ export default function Journey() {
       return;
     }
     try {
-      await openHttps(await signedFile(path));
+      await openHttps(await signedFile(path, "document"));
     } catch {
       show("Unable to open this private document. Please contact your concierge.");
     }

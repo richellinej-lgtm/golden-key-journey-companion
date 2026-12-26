@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Alert, Modal, ScrollView, Text, TextInput, View } from "react-native";
 import { usePortal } from "../../lib/portal";
 import type { Experience } from "../../lib/model";
-import { formatMoney, localDate } from "../../lib/model";
+import { dateLabel, formatMoney, localDate } from "../../lib/model";
 import {
   Body,
   Button,
@@ -92,6 +92,7 @@ export default function Experiences() {
                         "Experience request"}
                     </Text>
                     <Eyebrow>{r.status.replace("_", " ")}</Eyebrow>
+                    <Body>{dateLabel(r.created_at.slice(0, 10))}</Body>
                   </View>
                 </Card>
               ))}

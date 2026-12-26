@@ -6,7 +6,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_ENABLE_DEMO": "false"
+        "EXPO_PUBLIC_ENABLE_DEMO": "false",
+        "EXPO_PUBLIC_SYNC_TEST_ONLY": "false"
       },
       "environment": "preview"
     },
@@ -16,7 +17,15 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_ENABLE_DEMO": "false"
+        "EXPO_PUBLIC_ENABLE_DEMO": "false",
+        "EXPO_PUBLIC_SYNC_TEST_ONLY": "false"
+      }
+    },
+    "preview-sync-test": {
+      "extends": "preview",
+      "env": {
+        "EXPO_PUBLIC_ENABLE_DEMO": "false",
+        "EXPO_PUBLIC_SYNC_TEST_ONLY": "true"
       }
     }
   },

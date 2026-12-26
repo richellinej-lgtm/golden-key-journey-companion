@@ -2,7 +2,7 @@
   "expo": {
     "name": "Golden Key Privé",
     "slug": "richelline",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "scheme": "goldenkeyprive",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -17,7 +17,7 @@
         "backgroundColor": "#101E38",
         "foregroundImage": "./assets/icon.png"
       },
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "favicon": "./assets/favicon.png",

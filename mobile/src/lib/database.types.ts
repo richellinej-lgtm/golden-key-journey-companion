@@ -14,6 +14,22 @@ export type Database = {
   }
   public: {
     Tables: {
+      client_sync: {
+        Row: {
+          bumped_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bumped_at?: string
+          user_id: string
+        }
+        Update: {
+          bumped_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       clients: {
         Row: {
           access_enabled: boolean
@@ -23,6 +39,7 @@ export type Database = {
           home_city: string | null
           id: string
           invited_at: string | null
+          invited_by: string | null
           notes: string | null
           phone: string | null
           user_id: string | null
@@ -36,6 +53,7 @@ export type Database = {
           home_city?: string | null
           id?: string
           invited_at?: string | null
+          invited_by?: string | null
           notes?: string | null
           phone?: string | null
           user_id?: string | null
@@ -48,6 +66,7 @@ export type Database = {
           home_city?: string | null
           id?: string
           invited_at?: string | null
+          invited_by?: string | null
           notes?: string | null
           phone?: string | null
           user_id?: string | null

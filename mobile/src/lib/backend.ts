@@ -124,21 +124,16 @@ export async function loadPortal(userId: string): Promise<Portal> {
     .eq("user_id", userId)
     .maybeSingle();
   failure(me.error);
-  if (!me.data) throw new Error("Your concierge has not activated your client access yet.");
+  if (!me.data) throw new Error("Your invitation is not active yet. Please contact your concierge.");
   if (!me.data.access_enabled) throw new Error("Your client access is paused. Please contact your concierge.");
   const clientId = me.data.id;
-  const ass = await client.from("trip_clients").select("trip_id").eq("client_id", me.data.id);
-  failure(ass.error);
-  const ids = (ass.data ?? []).map((a) => a.trip_id);
-  const trips = ids.length
-    ? await client
-        .from("trips")
-        .select("*")
-        .in("id", ids)
-        .eq("status", "published")
-        .eq("is_template", false)
-        .order("start_date")
-    : { data: [], error: null };
+  // RLS and my_locked_trips are the sole sources of journey visibility.
+  const trips = await client
+    .from("trips")
+    .select("*")
+    .eq("status", "published")
+    .eq("is_template", false)
+    .order("start_date");
   failure(trips.error);
   const visible = (trips.data ?? []).map((t) => t.id);
   const [items, payments, docs, experiences, requests, locked] = await Promise.all([
@@ -182,9 +177,9 @@ export async function loadPortal(userId: string): Promise<Portal> {
     requests: requests.data ?? [],
   };
 }
-export async function signedFile(path: string) {
+export async function signedFile(path: string, kind: "image" | "document") {
   if (!backend) throw new Error("Document access is not configured.");
-  const { data, error } = await backend.storage.from("trip-files").createSignedUrl(path, 300);
+  const { data, error } = await backend.storage.from("trip-files").createSignedUrl(path, kind === "image" ? 300 : 60);
   if (error || !data?.signedUrl) throw new Error("That private file is currently unavailable.");
   return data.signedUrl;
 }
