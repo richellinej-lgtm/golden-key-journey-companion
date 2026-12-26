@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Golden Key Privé",
-    "slug": "golden-key-prive",
+    "slug": "richelline",
     "version": "1.0.0",
     "scheme": "goldenkeyprive",
     "orientation": "portrait",
@@ -22,6 +22,16 @@
       "favicon": "./assets/favicon.png",
       "output": "single"
     },
-    "plugins": ["expo-router", "expo-secure-store", "expo-font"]
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font"
+    ],
+    "owner": "richelline1s-team",
+    "extra": {
+      "eas": {
+        "projectId": "49d16e47-8db1-425f-9b94-2bc392d1e715"
+      }
+    }
   }
 }
