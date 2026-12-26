@@ -18,5 +18,5 @@
 - [x] Approved test invitation sent through the published portal to richellinej+test2@gmail.com for Richelline James — TEST 2; sender recorded, email unverified and client not linked yet
 - [x] Invitation and private password setup confirmed: user screenshot shows published client dashboard; email verified, password set and TEST 2 client linked; no journeys assigned to this invitation-only test account
 - [x] Web portal security updates published (commit c43ca11) and checked on goldenkeyjourney.com: admin dashboard, live unlock and relock with a $500 test record (voided), invitation sent to fictional TEST 3 (richellinej+test3@gmail.com)
-- [ ] User: open the TEST 3 invitation and set a password to confirm the last step on the new version
+- [x] TEST 3 invitation opened and password set on the published version (user screenshot of the client dashboard; client linked, role client, no journeys assigned)
 - [ ] Android 1.2 tested by the user; waiting on separate user approval: hide draft and revoked assignments
