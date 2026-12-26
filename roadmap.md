@@ -14,5 +14,7 @@
 
 ## Pre-launch security remediation (approved in phases; plan in .lovable/plan.md)
 - [x] Phase 1: snapshots and rollback script in Files (security-phase1/), database rules live, web code changed but not published, 66 scenario checks and unit tests passed, ANDROID_HANDOFF.md updated
+- [x] Follow-up fixes (rescan findings): verified email + recorded invitation from a current admin before linking, request timestamps and access history set by the database; rollback in Files (security-phase1b/); 18 checks passed, records unchanged
+- [ ] Waiting on user: one real invitation to a Gmail alias to confirm link-on-verification and password setup end to end (test tools cannot open invitation links or set passwords)
 - [ ] Waiting on user approval: publish the web portal
-- [ ] Waiting on Android 1.2 built, installed and tested, then user approval: hide draft and revoked assignments; require a recorded invitation before linking a new account
+- [ ] Waiting on Android 1.2 built, installed and tested, then user approval: hide draft and revoked assignments

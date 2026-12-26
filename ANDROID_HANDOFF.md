@@ -83,6 +83,14 @@ Version 1.1 keeps working without a rebuild. What changed in the database:
    seconds), administrator removes it (locks within seconds) with the app subscribed to
    `client_sync` only, to prove it no longer needs `trip_clients`.
 
+## Security update of 26 Dec 2026, part 2 (live in the database now)
+
+No new build is required for these three rules; version 1.1 keeps working. They are listed so version 1.2 does not rely on the old behaviour.
+
+- **Account linking.** A login is connected to its client record only after the email address is verified (the invitation link was opened, or a verified Google sign-in), the client was invited, and the inviting administrator is still an administrator. Until then the signed-in user has no `clients` row and no role. Version 1.2: when a signed-in user has no `clients` row, show "Your invitation is not active yet. Please contact your concierge." instead of an empty journey list. Never create accounts from the app (`signUp` stays unused).
+- **Experience requests.** `created_at` is set by the database for client requests; any value the app sends is ignored, like `status`. Send neither field. Display the `created_at` returned by the insert.
+- **Access history.** `trip_clients.access_changed_by` and `access_changed_at` are written by the database only. The client app never writes `trip_clients`; nothing to change.
+
 ## Test accounts
 
 Fictional clients are named `TEST …` with `test.*@example.com` addresses, on journeys named
