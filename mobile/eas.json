@@ -1,0 +1,6 @@
+{
+  "build": {
+    "preview": { "distribution": "internal", "android": { "buildType": "apk" }, "env": { "EXPO_PUBLIC_ENABLE_DEMO": "true" } },
+    "production": { "distribution": "store", "android": { "buildType": "app-bundle" }, "env": { "EXPO_PUBLIC_ENABLE_DEMO": "false" } }
+  }
+}

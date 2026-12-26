@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Golden Key Privé",
+    "slug": "golden-key-prive",
+    "version": "1.0.0",
+    "scheme": "goldenkeyprive",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.goldenkeyconcierge.prive"
+    },
+    "android": {
+      "package": "com.goldenkeyconcierge.prive",
+      "adaptiveIcon": {
+        "backgroundColor": "#101E38",
+        "foregroundImage": "./assets/icon.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": ["expo-router", "expo-secure-store", "expo-font"]
+  }
+}
