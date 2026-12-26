@@ -32,6 +32,7 @@ use the editor.
 ## Project rules
 - Roles live in public.user_roles (admin/client); first account ever created becomes admin via the handle_new_user trigger. Why: invite-only, no self-signup.
 - Clients are rows in public.clients; an auth user is linked by matching email at account creation (invite). Why: admins can prepare clients and trips before inviting.
-- Client visibility goes through public.can_view_trip(): published, non-template trips assigned via trip_clients. Why: one RLS rule for trips, items, docs, payments and storage.
+- Client visibility goes through public.can_view_trip(): published, non-template, assigned via trip_clients, client active, access not revoked, and granted by an admin or deposit_met() (verified share of the applicable invoices). Why: one RLS rule for trips, items, docs, payments and storage, shared by web and the Android app.
+- payments.amount_paid and status are derived by trigger from public.payment_receipts (admin-only); never write them directly. src/lib/access.ts mirrors the rule for display only. Why: access depends on verified payments, so they need an audit trail.
 - Private files live in bucket trip-files under `<trip_id>/...`; images stored as `private:<path>` render via PrivateImage signed URLs. Why: storage RLS keys on the first folder.
 - Payments are external links only; never process cards in-app.

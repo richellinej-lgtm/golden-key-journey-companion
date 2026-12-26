@@ -49,3 +49,13 @@ export async function openDocument(path: string) {
   if (error) throw error;
   window.open(data.signedUrl, "_blank", "noopener");
 }
+
+/** Journeys assigned to the signed-in client that are still locked until a deposit is verified. */
+export const lockedTripsQuery = queryOptions({
+  queryKey: ["locked-trips"],
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("my_locked_trips");
+    if (error) throw error;
+    return data ?? [];
+  },
+});

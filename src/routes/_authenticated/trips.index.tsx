@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { MessageCircle } from "lucide-react";
+import { Lock, MessageCircle } from "lucide-react";
 import { meQuery } from "@/lib/session";
-import { myTripsQuery } from "@/lib/trip-queries";
-import { daysUntil, fmtRange, isPastTrip, whatsappLink, type Trip } from "@/lib/trip-utils";
+import { lockedTripsQuery, myTripsQuery } from "@/lib/trip-queries";
+import { daysUntil, fmtMoney, fmtRange, isPastTrip, whatsappLink, type Trip } from "@/lib/trip-utils";
 
 export const Route = createFileRoute("/_authenticated/trips/")({
   head: () => ({
@@ -16,13 +16,14 @@ export const Route = createFileRoute("/_authenticated/trips/")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(myTripsQuery),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(myTripsQuery), context.queryClient.ensureQueryData(lockedTripsQuery)]),
   component: TripsHome,
 });
 
 function TripsHome() {
   const { data: me } = useSuspenseQuery(meQuery);
   const { data: trips } = useSuspenseQuery(myTripsQuery);
+  const { data: locked } = useSuspenseQuery(lockedTripsQuery);
   const upcoming = trips.filter((t) => !isPastTrip(t));
   const past = trips.filter((t) => isPastTrip(t)).reverse();
   const next = upcoming[0];
@@ -38,6 +39,31 @@ function TripsHome() {
         </section>
       )}
       <div className="mx-auto max-w-6xl space-y-14 px-5 py-14 md:px-8">
+        {locked.length > 0 && (
+          <section>
+            <h2 className="text-3xl">Awaiting your deposit</h2>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Your itinerary, bookings and documents open once your concierge has confirmed a 50% deposit or full payment.</p>
+            <div className="mt-6 grid gap-6 sm:grid-cols-2">
+              {locked.map((t) => (
+                <div key={t.trip_id} className="rounded-sm border border-gold/50 bg-card p-5 shadow-elegant">
+                  <p className="eyebrow flex items-center gap-2 text-[0.6rem] text-gold"><Lock className="size-3" />{t.destination}</p>
+                  <h3 className="mt-1 text-2xl leading-snug">{t.title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{fmtRange(t.start_date, t.end_date)}</p>
+                  {Number(t.amount_due) > 0 ? (
+                    <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                      <div><dt className="text-muted-foreground">Deposit still needed</dt><dd className="font-serif text-2xl">{fmtMoney(Number(t.deposit_needed), t.currency ?? "USD")}</dd></div>
+                      <div><dt className="text-muted-foreground">Confirmed so far</dt><dd className="font-serif text-2xl">{fmtMoney(Number(t.amount_verified), t.currency ?? "USD")} <span className="text-sm text-muted-foreground">of {fmtMoney(Number(t.amount_due), t.currency ?? "USD")}</span></dd></div>
+                    </dl>
+                  ) : <p className="mt-4 text-sm text-muted-foreground">Your concierge is preparing your invoice.</p>}
+                  {t.payment_link && (
+                    <a href={t.payment_link} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center justify-center rounded-sm bg-navy px-4 py-2.5 text-sm text-ivory hover:bg-navy-deep">Pay securely</a>
+                  )}
+                  <p className="mt-3 text-xs text-muted-foreground">Payments are completed on our payment partner's page and confirmed by your concierge.</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
         {upcoming.length > 1 && <TripList title="Upcoming journeys" trips={upcoming.slice(1)} />}
         {past.length > 0 && <TripList title="Past journeys" trips={past} muted />}
         {me?.isAdmin && (

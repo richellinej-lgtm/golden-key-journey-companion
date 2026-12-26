@@ -2,10 +2,12 @@ import { createFileRoute, Link, notFound, useNavigate, type ErrorComponentProps 
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Eye, Plus, Trash2, Upload, Pencil, Copy, FileText } from "lucide-react";
+import { BadgeCheck, Eye, Plus, Trash2, Upload, Pencil, Copy, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { tripDetailQuery, openDocument } from "@/lib/trip-queries";
 import { duplicateTrip, uploadTripFile } from "@/lib/admin-actions";
+import { meQuery } from "@/lib/session";
+import { travellerAccess, type AccessStatus } from "@/lib/access";
 import { CATEGORIES, CATEGORY_LABEL, fmtDate, fmtMoney, fmtTime, type Item, type Payment, type Trip } from "@/lib/trip-utils";
 import { PRIVATE_PREFIX, PrivateImage } from "@/components/gk/PrivateImage";
 import { Button } from "@/components/ui/button";
@@ -17,12 +19,21 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 
 const clientsLite = queryOptions({
   queryKey: ["admin", "clients-lite"],
-  queryFn: async () => (await supabase.from("clients").select("id, full_name, email").order("full_name")).data ?? [],
+  queryFn: async () => (await supabase.from("clients").select("id, full_name, email, access_enabled").order("full_name")).data ?? [],
 });
 const assignmentsQuery = (tripId: string) =>
   queryOptions({
     queryKey: ["admin", "assign", tripId],
-    queryFn: async () => (await supabase.from("trip_clients").select("client_id").eq("trip_id", tripId)).data?.map((r) => r.client_id) ?? [],
+    queryFn: async () => (await supabase.from("trip_clients").select("client_id, access_status").eq("trip_id", tripId)).data ?? [],
+  });
+const receiptsQuery = (tripId: string) =>
+  queryOptions({
+    queryKey: ["admin", "receipts", tripId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("payment_receipts").select("*, payments!inner(trip_id)").eq("payments.trip_id", tripId).order("verified_at");
+      if (error) throw error;
+      return data;
+    },
   });
 
 export const Route = createFileRoute("/_authenticated/admin/trips/$tripId")({
@@ -32,6 +43,7 @@ export const Route = createFileRoute("/_authenticated/admin/trips/$tripId")({
       context.queryClient.ensureQueryData(tripDetailQuery(params.tripId)),
       context.queryClient.ensureQueryData(clientsLite),
       context.queryClient.ensureQueryData(assignmentsQuery(params.tripId)),
+      context.queryClient.ensureQueryData(receiptsQuery(params.tripId)),
     ]);
     if (!d.trip) throw notFound();
   },
@@ -74,7 +86,7 @@ function Editor() {
         </div>
       </div>
       <Details trip={trip} />
-      {!trip.is_template && <Assign tripId={tripId} />}
+      {!trip.is_template && <Assign tripId={tripId} payments={data.payments} published={trip.status === "published"} />}
       <Items tripId={tripId} items={data.items} />
       {!trip.is_template && <Documents tripId={tripId} docs={data.docs} />}
       {!trip.is_template && <Payments tripId={tripId} payments={data.payments} />}
@@ -163,7 +175,7 @@ function Details({ trip }: { trip: Trip }) {
   );
 }
 
-function Assign({ tripId }: { tripId: string }) {
+function Assign({ tripId, payments, published }: { tripId: string; payments: Payment[]; published: boolean }) {
   const { data: clients } = useSuspenseQuery(clientsLite);
   const { data: assigned } = useSuspenseQuery(assignmentsQuery(tripId));
   const refresh = useRefresh(tripId);
@@ -176,12 +188,24 @@ function Assign({ tripId }: { tripId: string }) {
     },
     onSuccess: () => refresh(),
   });
+  const setStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: AccessStatus }) => {
+      const { error } = await supabase.from("trip_clients").update({ access_status: status }).eq("trip_id", tripId).eq("client_id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Access updated"); void refresh(); },
+    onError: () => toast.error("Could not change access."),
+  });
+  const travellers = assigned.flatMap((a) => {
+    const c = clients.find((x) => x.id === a.client_id);
+    return c ? [{ client: c, status: a.access_status, access: travellerAccess({ status: a.access_status, enabled: c.access_enabled, invoices: payments, clientId: c.id }) }] : [];
+  });
   return (
-    <Section title="Travellers">
-      <p className="-mt-3 mb-4 text-sm text-muted-foreground">Only the clients selected here can see this journey once it is published. Select several for a travel group.</p>
+    <Section title="Travellers & access">
+      <p className="-mt-3 mb-4 text-sm text-muted-foreground">Select the travellers for this journey. A traveller sees it once it is published and a 50% deposit or full payment has been verified below — or when you grant access yourself.</p>
       <div className="flex flex-wrap gap-2">
         {clients.map((c) => {
-          const on = assigned.includes(c.id);
+          const on = assigned.some((a) => a.client_id === c.id);
           return (
             <button key={c.id} onClick={() => toggle.mutate({ id: c.id, on: !on })} aria-pressed={on}
               className={`rounded-full border px-4 py-2 text-sm transition-colors ${on ? "border-navy bg-navy text-ivory" : "border-border hover:border-gold"}`}>
@@ -190,6 +214,27 @@ function Assign({ tripId }: { tripId: string }) {
           );
         })}
       </div>
+      {travellers.length > 0 && (
+        <ul className="mt-6 divide-y divide-border border-t border-border">
+          {travellers.map(({ client, status, access }) => (
+            <li key={client.id} data-testid={`traveller-${client.id}`} className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <div className="min-w-0">
+                <p className="truncate font-medium">{client.full_name}</p>
+                <p className="text-xs text-muted-foreground">
+                  <span className={`mr-2 rounded-sm px-1.5 py-0.5 ${access.canView ? "bg-champagne text-navy" : "border border-gold"}`}>{access.label}</span>
+                  {fmtMoney(access.verified, access.currency)} verified of {fmtMoney(access.due, access.currency)} · {access.ownInvoices ? "own invoices" : "booking invoices"}
+                  {access.canView && !published ? " · journey not published yet" : ""}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {status !== "granted" && <Button size="sm" variant="outline" onClick={() => setStatus.mutate({ id: client.id, status: "granted" })}>Grant access</Button>}
+                {status !== "auto" && <Button size="sm" variant="outline" onClick={() => setStatus.mutate({ id: client.id, status: "auto" })}>Use payment rule</Button>}
+                {status !== "revoked" && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setStatus.mutate({ id: client.id, status: "revoked" })}>Revoke</Button>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </Section>
   );
 }
@@ -331,42 +376,134 @@ function Documents({ tripId, docs }: { tripId: string; docs: { id: string; title
 
 function Payments({ tripId, payments }: { tripId: string; payments: Payment[] }) {
   const refresh = useRefresh(tripId);
-  const blank = { description: "", amount: 0, amount_paid: 0, currency: "USD", due_date: "", status: "pending" as Payment["status"], payment_link: "" };
+  const { data: clients } = useSuspenseQuery(clientsLite);
+  const { data: assigned } = useSuspenseQuery(assignmentsQuery(tripId));
+  const { data: receipts } = useSuspenseQuery(receiptsQuery(tripId));
+  const { data: me } = useSuspenseQuery(meQuery);
+  const travellers = clients.filter((c) => assigned.some((a) => a.client_id === c.id));
+  const nameOf = (id: string | null) => (id ? clients.find((c) => c.id === id)?.full_name ?? "Traveller" : "Whole booking");
+  const blank = { description: "", amount: 0, currency: "USD", due_date: "", payment_link: "", client_id: "" };
   const [f, setF] = useState(blank);
+  const [recordFor, setRecordFor] = useState<Payment | null>(null);
   const add = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("payments").insert({ ...f, trip_id: tripId, due_date: f.due_date || null, payment_link: f.payment_link || null });
+      const { error } = await supabase.from("payments").insert({
+        trip_id: tripId, description: f.description, amount: f.amount, currency: f.currency,
+        due_date: f.due_date || null, payment_link: f.payment_link || null, client_id: f.client_id || null,
+      });
       if (error) throw error;
     },
     onSuccess: () => { setF(blank); void refresh(); },
     onError: () => toast.error("Please add a description."),
   });
-  const update = useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: Partial<Payment> }) => { const { error } = await supabase.from("payments").update(patch).eq("id", id); if (error) throw error; },
+  const setOverdue = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: "pending" | "overdue" }) => { const { error } = await supabase.from("payments").update({ status }).eq("id", id); if (error) throw error; },
     onSuccess: () => refresh(),
   });
-  const del = useMutation({ mutationFn: async (id: string) => { await supabase.from("payments").delete().eq("id", id); }, onSuccess: () => refresh() });
+  const del = useMutation({
+    mutationFn: async (id: string) => { const { error } = await supabase.from("payments").delete().eq("id", id); if (error) throw error; },
+    onSuccess: () => refresh(),
+  });
+  const voidReceipt = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("payment_receipts").update({ voided_at: new Date().toISOString(), voided_by: me?.userId ?? null }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Payment record voided"); void refresh(); },
+    onError: () => toast.error("Could not void this record."),
+  });
   return (
-    <Section title="Payments">
+    <Section title="Invoices & verified payments">
+      <p className="-mt-3 mb-4 text-sm text-muted-foreground">Clients pay through the external Mercury link. Once the money has arrived, record it here — the amount paid and the traveller's access follow from these records.</p>
       <ul className="mb-5 divide-y divide-border">
-        {payments.map((p) => (
-          <li key={p.id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
-            <div className="min-w-0"><p className="truncate font-medium">{p.description}</p><p className="text-xs text-muted-foreground">{fmtMoney(Number(p.amount_paid), p.currency)} of {fmtMoney(Number(p.amount), p.currency)}{p.payment_link ? " · link set" : ""}</p></div>
-            <select aria-label="Payment status" value={p.status} onChange={(e) => update.mutate({ id: p.id, patch: { status: e.target.value as Payment["status"], ...(e.target.value === "paid" ? { amount_paid: p.amount } : {}) } })} className="rounded-md border border-input bg-background px-2 py-1.5 text-sm">
-              {["pending", "partial", "paid", "overdue"].map((s) => <option key={s}>{s}</option>)}
-            </select>
-            <Button size="icon" variant="ghost" aria-label="Delete payment" onClick={() => del.mutate(p.id)}><Trash2 className="size-4" /></Button>
-          </li>
-        ))}
+        {payments.map((p) => {
+          const mine = receipts.filter((r) => r.payment_id === p.id);
+          const settled = p.status === "paid" || p.status === "partial";
+          return (
+            <li key={p.id} data-testid={`invoice-${p.id}`} className="py-4">
+              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{p.description}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {nameOf(p.client_id)} · {fmtMoney(Number(p.amount_paid), p.currency)} verified of {fmtMoney(Number(p.amount), p.currency)}{p.payment_link ? " · link set" : " · no payment link"}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {settled ? (
+                    <span className="eyebrow rounded-sm bg-champagne px-2 py-1 text-[0.55rem]">{p.status}</span>
+                  ) : (
+                    <select aria-label="Invoice status" value={p.status} onChange={(e) => setOverdue.mutate({ id: p.id, status: e.target.value as "pending" | "overdue" })} className="rounded-md border border-input bg-background px-2 py-1.5 text-sm">
+                      <option>pending</option><option>overdue</option>
+                    </select>
+                  )}
+                  <Button size="sm" variant="outline" onClick={() => setRecordFor(p)}><BadgeCheck className="size-4" />Record verified payment</Button>
+                  <Button size="icon" variant="ghost" aria-label={`Delete invoice ${p.description}`} onClick={() => confirm("Delete this invoice and its payment records?") && del.mutate(p.id)}><Trash2 className="size-4" /></Button>
+                </div>
+              </div>
+              {mine.length > 0 && (
+                <ul className="mt-2 space-y-1 border-l border-gold/50 pl-3 text-xs">
+                  {mine.map((r) => (
+                    <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className={r.voided_at ? "text-muted-foreground line-through" : ""}>{fmtDate(r.received_on, "d MMM yyyy")} · {fmtMoney(Number(r.amount), p.currency)}{r.reference ? ` · ${r.reference}` : ""}{r.note ? ` · ${r.note}` : ""}</span>
+                      {r.voided_at ? <span className="text-muted-foreground">voided</span> : <button className="text-destructive underline" onClick={() => confirm("Void this payment record? The invoice balance and the traveller's access will be recalculated.") && voidReceipt.mutate(r.id)}>Void</button>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+        {!payments.length && <li className="py-4 text-sm text-muted-foreground">No invoices yet. Without an invoice a traveller has no access unless you grant it above.</li>}
       </ul>
       <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} className="grid gap-2 sm:grid-cols-6">
         <Input className="sm:col-span-2" placeholder="Description" required value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-        <Input type="number" placeholder="Amount" aria-label="Amount" value={f.amount || ""} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} />
+        <select aria-label="Invoice for" value={f.client_id} onChange={(e) => setF({ ...f, client_id: e.target.value })} className="rounded-md border border-input bg-background px-2 py-1.5 text-sm sm:col-span-2">
+          <option value="">Whole booking</option>
+          {travellers.map((c) => <option key={c.id} value={c.id}>{c.full_name} only</option>)}
+        </select>
+        <Input type="number" min="0" step="0.01" placeholder="Amount" aria-label="Amount" value={f.amount || ""} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} />
         <Input placeholder="Currency" aria-label="Currency" value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value.toUpperCase() })} />
-        <Input type="date" aria-label="Due date" value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} />
-        <Input type="url" placeholder="External payment link" aria-label="Payment link" value={f.payment_link} onChange={(e) => setF({ ...f, payment_link: e.target.value })} />
-        <Button type="submit" className="bg-navy text-ivory sm:col-span-6">Add payment</Button>
+        <Input className="sm:col-span-2" type="date" aria-label="Due date" value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} />
+        <Input className="sm:col-span-4" type="url" placeholder="Mercury payment link" aria-label="Payment link" value={f.payment_link} onChange={(e) => setF({ ...f, payment_link: e.target.value })} />
+        <Button type="submit" className="bg-navy text-ivory sm:col-span-6">Add invoice</Button>
       </form>
+      <RecordPaymentDialog payment={recordFor} onClose={() => setRecordFor(null)} onSaved={() => { setRecordFor(null); void refresh(); }} />
     </Section>
+  );
+}
+
+function RecordPaymentDialog({ payment, onClose, onSaved }: { payment: Payment | null; onClose: () => void; onSaved: () => void }) {
+  const today = () => new Date().toISOString().slice(0, 10);
+  const [f, setF] = useState({ amount: "", received_on: today(), reference: "", note: "" });
+  const [last, setLast] = useState(payment);
+  if (payment !== last) {
+    setLast(payment);
+    if (payment) setF({ amount: String(Math.max(0, Number(payment.amount) - Number(payment.amount_paid))), received_on: today(), reference: "", note: "" });
+  }
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!payment) return;
+      const { error } = await supabase.from("payment_receipts").insert({
+        payment_id: payment.id, amount: Number(f.amount), received_on: f.received_on, reference: f.reference.trim(), note: f.note.trim() || null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Verified payment recorded"); onSaved(); },
+    onError: () => toast.error("Could not record the payment. Check the amount."),
+  });
+  return (
+    <Dialog open={!!payment} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader><DialogTitle className="font-serif text-2xl">Record verified payment</DialogTitle></DialogHeader>
+        <p className="text-sm text-muted-foreground">{payment?.description}. Record this only after the money has arrived in Mercury.</p>
+        <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-3">
+          <div className="space-y-1.5"><Label htmlFor="rp-amount">Amount received ({payment?.currency})</Label><Input id="rp-amount" type="number" min="0.01" step="0.01" required value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></div>
+          <div className="space-y-1.5"><Label htmlFor="rp-date">Date received</Label><Input id="rp-date" type="date" required value={f.received_on} onChange={(e) => setF({ ...f, received_on: e.target.value })} /></div>
+          <div className="space-y-1.5"><Label htmlFor="rp-ref">Mercury reference</Label><Input id="rp-ref" required value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} /></div>
+          <div className="space-y-1.5"><Label htmlFor="rp-note">Note (optional)</Label><Input id="rp-note" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></div>
+          <Button type="submit" disabled={save.isPending} className="w-full bg-navy text-ivory">Save verified payment</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

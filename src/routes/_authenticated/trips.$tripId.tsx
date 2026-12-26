@@ -30,6 +30,10 @@ function TripPage() {
   const { tripId } = Route.useParams();
   const { data } = useSuspenseQuery(tripDetailQuery(tripId));
   const { data: me } = useSuspenseQuery(meQuery);
-  if (!data.trip) return null;
+  if (!data.trip) {
+    return (
+      <div className="p-16 text-center"><h1 className="text-3xl">This journey is not available</h1><p className="mt-2 text-muted-foreground">Please contact your concierge if you believe this is a mistake.</p><Link to="/trips" className="mt-4 inline-block text-gold underline">Back to journeys</Link></div>
+    );
+  }
   return <TripView trip={data.trip} items={data.items} payments={data.payments} docs={data.docs} clientName={me?.fullName.split(" ")[0] ?? ""} />;
 }

@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { meQuery } from "@/lib/session";
 import { AppShell } from "@/components/gk/AppShell";
+import { useLiveJourneys } from "@/hooks/use-live-journeys";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -10,9 +11,14 @@ export const Route = createFileRoute("/_authenticated")({
     if (!data.user) throw redirect({ to: "/auth" });
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(meQuery),
-  component: () => (
+  component: Shell,
+});
+
+function Shell() {
+  useLiveJourneys();
+  return (
     <AppShell>
       <Outlet />
     </AppShell>
-  ),
-});
+  );
+}

@@ -10,6 +10,7 @@ import { AdminHeader } from "@/components/gk/AdminHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const clientsQuery = queryOptions({
@@ -50,6 +51,12 @@ function Clients() {
   const del = useMutation({
     mutationFn: async (id: string) => { const { error } = await supabase.from("clients").delete().eq("id", id); if (error) throw error; },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+    onError: () => toast.error("This client has invoices of their own. Remove those invoices first, or deactivate the client instead."),
+  });
+  const setAccess = useMutation({
+    mutationFn: async ({ id, on }: { id: string; on: boolean }) => { const { error } = await supabase.from("clients").update({ access_enabled: on }).eq("id", id); if (error) throw error; },
+    onSuccess: (_d, v) => { toast.success(v.on ? "Client access activated" : "Client access deactivated"); void qc.invalidateQueries({ queryKey: ["admin"] }); },
+    onError: () => toast.error("Could not change access."),
   });
 
   return (
@@ -68,6 +75,10 @@ function Clients() {
                 <span className={`eyebrow h-fit rounded-sm px-2 py-1 text-[0.55rem] ${c.user_id ? "bg-champagne" : "border border-gold"}`}>{status}</span>
               </div>
               <p className="mt-3 text-sm">{c.trip_clients.length ? c.trip_clients.map((tc) => tc.trips?.title).join(" · ") : <span className="text-muted-foreground">No journeys assigned</span>}</p>
+              <label className="mt-4 flex items-center gap-2 text-sm">
+                <Switch aria-label={`Access for ${c.full_name}`} checked={c.access_enabled} disabled={setAccess.isPending} onCheckedChange={(on) => setAccess.mutate({ id: c.id, on })} />
+                {c.access_enabled ? "Access active" : <span className="text-destructive">Access deactivated — no journeys visible</span>}
+              </label>
               <div className="mt-4 flex gap-2">
                 {!c.user_id && (
                   <Button size="sm" variant="outline" disabled={send.isPending} onClick={() => send.mutate(c.id)}><Mail className="size-4" />{c.invited_at ? "Resend invitation" : "Send invitation"}</Button>

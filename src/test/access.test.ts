@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { travellerAccess } from "@/lib/access";
+
+const A = "client-a";
+const B = "client-b";
+const inv = (client_id: string | null, amount: number, amount_paid: number) => ({ client_id, amount, amount_paid });
+const check = (invoices: ReturnType<typeof inv>[], clientId = A, status: "auto" | "granted" | "revoked" = "auto", enabled = true) =>
+  travellerAccess({ status, enabled, invoices, clientId });
+
+describe("journey access rule", () => {
+  it("stays locked with no verified payment", () => {
+    expect(check([inv(A, 1000, 0)]).canView).toBe(false);
+    expect(check([inv(A, 1000, 0)]).state).toBe("awaiting");
+  });
+  it("stays locked at 49% and opens at a 50% deposit", () => {
+    expect(check([inv(A, 1000, 490)]).canView).toBe(false);
+    expect(check([inv(A, 1000, 500)]).state).toBe("deposit");
+  });
+  it("opens on full payment", () => expect(check([inv(A, 1000, 1000)]).state).toBe("paid_in_full"));
+  it("gives no access to a journey without invoices unless granted", () => {
+    expect(check([]).canView).toBe(false);
+    expect(check([], A, "granted").canView).toBe(true);
+  });
+  it("covers every traveller of a group booking by the shared invoice", () => {
+    const shared = [inv(null, 4000, 2000)];
+    expect(check(shared, A).canView).toBe(true);
+    expect(check(shared, B).canView).toBe(true);
+  });
+  it("verifies separately invoiced travellers individually", () => {
+    const invoices = [inv(A, 1000, 1000), inv(B, 1000, 0), inv(null, 4000, 4000)];
+    expect(check(invoices, A).canView).toBe(true);
+    expect(check(invoices, B).canView).toBe(false);
+  });
+  it("revoked or deactivated always wins over payment", () => {
+    expect(check([inv(A, 1000, 1000)], A, "revoked").canView).toBe(false);
+    expect(check([inv(A, 1000, 1000)], A, "granted", false).canView).toBe(false);
+  });
+  it("reports the deposit still needed", () => expect(check([inv(A, 1000, 200)]).depositNeeded).toBe(300));
+});

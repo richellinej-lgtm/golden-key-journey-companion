@@ -22,6 +22,27 @@
       "when": 1796347505451,
       "tag": "0002_set_concierge_whatsapp",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798317712246,
+      "tag": "0003_payment_access_step_a",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798317748551,
+      "tag": "0004_payment_access_step_c",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798318092499,
+      "tag": "0005_payment_access_live_signal_and_requests",
+      "breakpoints": true
     }
   ]
 }
