@@ -37,3 +37,5 @@
 - [ ] User: publish the two changes above; set up an email domain if the completion confirmation should be sent automatically
 - [ ] User: delete kept documents by hand once the stated reason no longer applies (no reminder built)
 - [ ] Android 1.4 (outside this project): Account screen and deletion request per ANDROID_HANDOFF.md; SDK list for the store forms
+- [x] Store reviewer account: fictional client "Golden Key Privé — App Review" (richellinej+review@gmail.com), journey "The Golden Escape — Review Experience" with administrator-granted access and no invoices; invitation sent 27 Dec 2026. Keep both when the TEST clients are removed
+- [ ] User: open the reviewer invitation, set the password, enter the sign-in in the Play and App Store consoles

@@ -217,6 +217,26 @@ iPhone build in addition: if Google sign-in is offered, also offer Sign in with 
 and password only); include Apple's privacy manifest; in-app account deletion (items 1 to 5) is
 mandatory for App Store review.
 
+### Store reviewer account (prepared 27 Dec 2026)
+
+A dedicated, fictional client exists for Google Play and App Store reviewers. Enter it under
+"App access" (Play Console) and "Sign-In Information" (App Store Connect).
+
+- Sign-in: `richellinej+review@gmail.com`, email and password. The owner sets the password privately
+  through the invitation email and enters it in the store consoles herself; never put it in this
+  file, in code or in a build.
+- Client name: "Golden Key Privé — App Review". Ordinary client role, no administrator access.
+- Journey: "The Golden Escape — Review Experience", St. Maarten, 15 to 19 March 2027, published,
+  13 itinerary entries, one sample confirmation document, no invoices. Access is granted by an
+  administrator, so the journey opens without any payment. Everything in it is fictional.
+- Reviewer notes to paste: "Accounts are by invitation only, so there is no sign-up. The account
+  provided shows a sample journey; all suppliers and references are fictional. Payments are made
+  outside the app through an external link; the sample journey has none. Account deletion: Account
+  tab, Delete my account."
+- Do not run the deletion acceptance test to completion on this account, and do not remove it while
+  the apps are listed. If the journey dates have passed by the time of a later review, ask the
+  owner to move them forward.
+
 ### Acceptance test for 1.4 (fictional account only, never a real client)
 
 Use a TEST account whose password is known. Never ask an administrator to complete the deletion of
