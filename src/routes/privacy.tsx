@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { PublicPage } from "@/components/gk/PublicPage";
-import { DELETION_DAYS, LEGAL_NAME, PRIVACY_EMAIL } from "@/lib/account-deletion";
+import { DELETION_DAYS, LEGAL_NAME, PRIVACY_EMAIL, REGISTERED_ADDRESS } from "@/lib/account-deletion";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -53,6 +53,7 @@ function PrivacyPage() {
             Golden Key Privé is operated by {LEGAL_NAME}, a luxury travel concierge based in Sint Maarten. We decide how your details are used and are your contact for any privacy question:{" "}
             <a href={`mailto:${PRIVACY_EMAIL}`} className={linkClass}>{PRIVACY_EMAIL}</a>.
           </p>
+          <p>Registered address: {REGISTERED_ADDRESS}.</p>
           <p>Golden Key Privé is by invitation only and is intended for adult clients. Accounts are created by your concierge; nobody can register on their own.</p>
         </Section>
 

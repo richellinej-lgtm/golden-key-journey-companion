@@ -1,6 +1,8 @@
 /** Shared wording and values for the privacy and account deletion pages. */
 export const LEGAL_NAME = "Golden Key Concierge LLC";
 export const PRIVACY_EMAIL = "support@goldenkeysxm.com";
+/** Registered postal address, shown on the privacy and account deletion pages. */
+export const REGISTERED_ADDRESS = "30 N Gould St, Ste R, Sheridan WY 82801, United States";
 /** Days within which an administrator completes a deletion request. */
 export const DELETION_DAYS = 30;
 

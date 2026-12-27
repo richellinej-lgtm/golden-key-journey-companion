@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PublicPage } from "@/components/gk/PublicPage";
-import { DELETED_ITEMS, DELETION_DAYS, KEPT_ITEMS, LEGAL_NAME, PRIVACY_EMAIL } from "@/lib/account-deletion";
+import { DELETED_ITEMS, DELETION_DAYS, KEPT_ITEMS, LEGAL_NAME, PRIVACY_EMAIL, REGISTERED_ADDRESS } from "@/lib/account-deletion";
 
 export const Route = createFileRoute("/delete-account")({
   head: () => ({
@@ -57,6 +57,9 @@ function DeleteAccountPage() {
         <p className="mt-2 leading-relaxed text-navy/80">
           Email <a href={`mailto:${PRIVACY_EMAIL}?subject=Account%20deletion%20request`} className={linkClass}>{PRIVACY_EMAIL}</a> from the address your account uses, or message your concierge on WhatsApp at{" "}
           <a href="https://wa.me/17215840828" className={linkClass}>+1 721 584 0828</a>. We confirm your identity by replying to the email address we already hold for you before anything is deleted.
+        </p>
+        <p className="mt-3 leading-relaxed text-navy/80">
+          You can also write to us at {REGISTERED_ADDRESS}.
         </p>
       </section>
 
