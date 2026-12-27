@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Alert, Modal, ScrollView, Text, TextInput, View } from "react-native";
 import { usePortal } from "../../lib/portal";
+import { ConciergeButton } from "../../components/concierge-button";
+import { groupExperiences, REQUEST_NOTE } from "../../lib/collections";
 import type { Experience } from "../../lib/model";
-import { dateLabel, formatMoney, localDate } from "../../lib/model";
+import { dateLabel, experiencePrice, localDate } from "../../lib/model";
 import {
   Body,
   Button,
@@ -44,7 +46,7 @@ export default function Experiences() {
         p.demo ? "Demo request saved" : "Request received",
         p.demo
           ? "This request is fictional and was not sent."
-          : "Your concierge will confirm availability and pricing.",
+          : REQUEST_NOTE,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to submit.");
@@ -56,31 +58,32 @@ export default function Experiences() {
     <Screen>
       <DataGate>
         <Section>
-          <Eyebrow>Curated for you</Eyebrow>
-          <Heading>Additional experiences</Heading>
-          <Body>
-            Request an experience and your concierge will personally confirm availability and
-            pricing.
-          </Body>
-          {(p.data?.experiences ?? []).map((e) => (
-            <Card key={e.id}>
-              <Photo url={e.image_url} height={190} />
-              <View style={{ padding: 17, gap: 9 }}>
-                <Eyebrow>
-                  {e.destination} · {e.category}
-                </Eyebrow>
-                <Heading style={{ fontSize: 25, lineHeight: 30 }}>{e.title}</Heading>
-                <Body>{e.description ?? "Your concierge will arrange the details."}</Body>
-                <Text style={{ color: C.navy, fontWeight: "600" }}>
-                  {e.price_from !== null
-                    ? `From ${formatMoney(e.price_from, e.currency)}`
-                    : "Price on request"}
-                </Text>
-                <Button title="Request experience" onPress={() => select(e)} />
-              </View>
-            </Card>
+          <Heading>Signature Collections</Heading>
+          <Body>{REQUEST_NOTE}</Body>
+          <Body style={{ fontSize: 12 }}>Images may be illustrative.</Body>
+          {groupExperiences(p.data?.experiences ?? []).map((group) => (
+            <View key={group.name} style={{ gap: 12 }}>
+              <Heading style={{ fontSize: 26, lineHeight: 32 }}>{group.name}</Heading>
+              {group.entries.map((e) => (
+                <Card key={e.id}>
+                  <Photo url={e.image_url} height={190} />
+                  <View style={{ padding: 17, gap: 9 }}>
+                    {!!e.destination && <Eyebrow>{e.destination}</Eyebrow>}
+                    <Heading style={{ fontSize: 25, lineHeight: 30 }}>{e.title}</Heading>
+                    <Body>{e.description ?? "Your concierge will arrange the details."}</Body>
+                    <Text style={{ color: C.navy, fontWeight: "600" }}>
+                      {experiencePrice(e.price_from, e.currency)}
+                    </Text>
+                    <Button title="Request experience" onPress={() => select(e)} />
+                  </View>
+                </Card>
+              ))}
+            </View>
           ))}
-          {!p.data?.experiences.length && <Empty text="New curated experiences are coming soon." />}
+          {!p.data?.experiences.length && <>
+            <Empty text="New curated experiences are coming soon." />
+            <ConciergeButton />
+          </>}
           {p.data && p.data.requests.length > 0 && (
             <>
               <Heading>My requests</Heading>
@@ -115,6 +118,8 @@ export default function Experiences() {
         >
           <Eyebrow>Experience request</Eyebrow>
           <Heading>{selected?.title}</Heading>
+          {selected && <Body style={{ color: C.navy }}>{experiencePrice(selected.price_from, selected.currency)}</Body>}
+          <Body>{REQUEST_NOTE}</Body>
           <Body>Preferred date (optional)</Body>
           <TextInput
             value={date}

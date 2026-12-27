@@ -146,7 +146,7 @@ export async function loadPortal(userId: string): Promise<Portal> {
     visible.length
       ? client.from("trip_documents").select("*").in("trip_id", visible)
       : { data: [], error: null },
-    client.from("experiences").select("*").eq("active", true).order("destination"),
+    client.from("experiences").select("*").eq("active", true).order("created_at"),
     client
       .from("experience_requests")
       .select("*")

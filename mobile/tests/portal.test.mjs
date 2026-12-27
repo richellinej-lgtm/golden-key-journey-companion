@@ -50,3 +50,30 @@ test('permission loss triggers refetch error handling', ()=>{
   assert.equal(isRequestAccessError(undefined,403),true);
   assert.equal(isRequestAccessError('unknown',500),false);
 });
+
+import { groupExperiences } from '../src/lib/collections.ts';
+import { experiencePrice } from '../src/lib/model.ts';
+import { conciergeLink } from '../src/lib/concierge-contact.ts';
+test('collection order is fixed, rows are chronological and inactive cards stay hidden', ()=>{
+  const base=demoPortal.experiences[0];
+  const rows=[
+    {...base,id:'v',category:'The Voyage Collection',created_at:'2026-01-01',active:true},
+    {...base,id:'later',category:'The Celebration Collection',created_at:'2026-02-01',active:true},
+    {...base,id:'earlier',category:'The Celebration Collection',created_at:'2026-01-01',active:true},
+    {...base,id:'hidden',category:'The Island Collection',active:false}
+  ];
+  const groups=groupExperiences(rows);
+  assert.deepEqual(groups.map(g=>g.name),['The Celebration Collection','The Voyage Collection']);
+  assert.deepEqual(groups[0].entries.map(e=>e.id),['earlier','later']);
+});
+test('missing prices and zero are on request; positive prices use their currency', ()=>{
+  assert.equal(experiencePrice(null,'USD'),'Price on request');
+  assert.equal(experiencePrice(0,'USD'),'Price on request');
+  assert.match(experiencePrice(125,'USD'),/125/);
+});
+test('default concierge is available, dedicated international numbers remain supported', ()=>{
+  assert.equal(conciergeLink(), 'https://wa.me/17215840828');
+  assert.equal(conciergeLink('+590 690 123 456'), 'https://wa.me/590690123456');
+  assert.equal(conciergeLink(''), 'https://wa.me/17215840828');
+  assert.equal(conciergeLink('https://untrusted.invalid'), 'https://wa.me/17215840828');
+});

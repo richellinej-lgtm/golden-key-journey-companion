@@ -20,6 +20,7 @@ import {
   Section,
   openHttps,
 } from "../../components/ui";
+import { ConciergeButton } from "../../components/concierge-button";
 import { BookingCard } from "../../components/bookings";
 const tabs = [
   "Itinerary",
@@ -80,6 +81,7 @@ export default function Journey() {
       </Hero>
       <Section>
         {!!journey.summary && <Body>{journey.summary}</Body>}
+        <ConciergeButton phone={journey.concierge_whatsapp} />
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}

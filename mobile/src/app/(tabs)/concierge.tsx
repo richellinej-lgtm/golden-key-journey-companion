@@ -1,4 +1,5 @@
 import { Alert, View } from "react-native";
+import { ConciergeButton } from "../../components/concierge-button";
 import { usePortal } from "../../lib/portal";
 import {
   Body,
@@ -16,7 +17,7 @@ import {
 export default function Concierge() {
   const p = usePortal();
   const trip = p.data?.journeys.find((t) => t.concierge_whatsapp);
-  const phone = trip?.concierge_whatsapp?.replace(/\D/g, "");
+
   return (
     <Screen>
       <DataGate>
@@ -34,34 +35,7 @@ export default function Concierge() {
                 Need to update a pickup, ask about a reservation, or arrange something special? Your
                 concierge is just a message away.
               </Body>
-              <Button
-                title="Contact via WhatsApp"
-                icon="logo-whatsapp"
-                disabled={!phone && !p.demo}
-                onPress={() => {
-                  if (p.demo) {
-                    Alert.alert(
-                      "Demo mode",
-                      "No message will be sent from this fictional journey.",
-                    );
-                    return;
-                  }
-                  if (phone)
-                    void openHttps(
-                      "https://wa.me/" +
-                        phone +
-                        "?text=" +
-                        encodeURIComponent(
-                          "Hello Golden Key Concierge, I have a question about my upcoming journey.",
-                        ),
-                    ).catch(() => Alert.alert("Unable to open WhatsApp."));
-                }}
-              />
-              {!phone && !p.demo && (
-                <Body style={{ fontSize: 12 }}>
-                  Your assigned concierge contact will appear once available.
-                </Body>
-              )}
+              <ConciergeButton phone={trip?.concierge_whatsapp} title="Contact via WhatsApp" outline={false} />
             </View>
           </Card>
           <Button

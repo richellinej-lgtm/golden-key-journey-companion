@@ -88,3 +88,9 @@ export function sortedBookings(items: Booking[]) {
       a.sort_order - b.sort_order,
   );
 }
+
+export function experiencePrice(price: number | null, currency: string) {
+  return typeof price === "number" && Number.isFinite(price) && price > 0
+    ? `From ${formatMoney(price, currency)}`
+    : "Price on request";
+}

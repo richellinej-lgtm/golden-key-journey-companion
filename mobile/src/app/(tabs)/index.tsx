@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { usePortal } from "../../lib/portal";
 import { daysUntil, dateLabel, formatMoney, localDate } from "../../lib/model";
+import { ConciergeButton } from "../../components/concierge-button";
 import { isExternalHttpsLink } from "../../lib/payment-access";
 import {
   Body,
@@ -57,6 +58,7 @@ export default function Journeys() {
           <Section>
             <Heading>Welcome, {data?.name.split(" ")[0]}</Heading>
             <Empty text="Your concierge is preparing your next journey." />
+            {!data?.lockedJourneys.length && <ConciergeButton />}
           </Section>
         )}
         <Section>
@@ -106,6 +108,7 @@ export default function Journeys() {
                   {t.payment_link && isExternalHttpsLink(t.payment_link) ? (
                     <Button title="Open secure payment link" icon="open-outline" onPress={() => void openHttps(t.payment_link!).catch(() => Alert.alert("Payment link unavailable", "Please contact your concierge."))} />
                   ) : <Body style={{ fontSize: 13 }}>Contact your concierge for payment instructions.</Body>}
+                  <ConciergeButton />
                 </View>
               </Card>
             ))}
