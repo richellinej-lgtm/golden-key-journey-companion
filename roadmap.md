@@ -31,7 +31,7 @@
 - [x] Review saved in Files (app-store-privacy/); deletion request table and rules live, rollback in Files (account-deletion/)
 - [x] Rewritten /privacy (contact support@goldenkeysxm.com), public /delete-account, client Account screen, admin Deletion requests list
 - [x] Tested with a temporary fictional account (13 rule checks, 10 screen checks); all records identical afterwards; ANDROID_HANDOFF.md updated
-- [ ] User: approve publishing the website (pages are not live yet)
-- [ ] User: registered address of Golden Key Concierge LLC, retention period from accountant, backup retention to confirm
+- [x] Stored documents and a client without invoices tested with disposable records; website published 27 Dec 2026
+- [ ] User: retention period from accountant (wording kept as is until then), backup retention to confirm
 - [ ] Not built: confirmation emails for deletion requests (no email sending set up beyond sign-in emails)
 - [ ] Android 1.4 (outside this project): Account screen and deletion request per ANDROID_HANDOFF.md; SDK list for the store forms

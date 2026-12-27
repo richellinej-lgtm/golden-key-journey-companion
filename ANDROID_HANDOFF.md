@@ -135,11 +135,12 @@ Recommended for the next build (1.3), not required: group cards under collection
 
 ## App store privacy and account deletion — required for version 1.4
 
-Status on 27 Dec 2026: the database part is live (additive; versions 1.1 to 1.3 keep working without
-a rebuild). The two website pages are built and tested in preview but **not published yet**: until the
-owner publishes, `https://goldenkeyjourney.com/delete-account` returns "not found" and
-`https://goldenkeyjourney.com/privacy` shows the previous policy. Do not submit a store listing
-before the owner confirms both pages are live.
+Status on 27 Dec 2026: final for 1.4. The database part is live (additive; versions 1.1 to 1.3 keep
+working without a rebuild) and both website pages are published: `https://goldenkeyjourney.com/privacy`
+and `https://goldenkeyjourney.com/delete-account`. The whole workflow was tested on the website with
+disposable fictional accounts only, including completion for a client with invoices (invoices kept
+without contact details), a client without invoices (record removed), and removal of stored documents
+of a journey only that client was on (documents of shared journeys kept).
 
 Fixed values for the app and the store listings:
 
@@ -193,7 +194,8 @@ Fixed values for the app and the store listings:
    - `declined`: "Your request of <date> was not completed: <admin_note>. You can ask again or
      contact your concierge." and allow a new request.
    - `withdrawn` or no row: allow a request.
-6. **After completion** the login no longer exists and no `completed` row is readable. When a token
+6. **After completion** the login no longer exists. An access token issued earlier can still read the
+   own `completed` row until it expires (up to an hour): treat `completed` as signed out. When a token
    refresh or any request fails with an authentication error, clear the stored session and every
    cached journey, document link and payment detail, and return to the sign-in screen with no crash
    and no retry loop.
