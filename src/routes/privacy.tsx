@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { PublicPage } from "@/components/gk/PublicPage";
-import { DELETION_DAYS, LEGAL_NAME, PRIVACY_EMAIL, REGISTERED_ADDRESS } from "@/lib/account-deletion";
+import { DELETION_DAYS, KEEP_REASONS, LEGAL_NAME, PRIVACY_EMAIL, REGISTERED_ADDRESS } from "@/lib/account-deletion";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -60,20 +60,23 @@ function PrivacyPage() {
         <Section title="What we collect">
           <List
             items={[
-              <><strong>Account details.</strong> Your email address and password (which our team cannot see), or the email address of your Google or Lovable account if you sign in that way, and the times you verified your email and last signed in.</>,
+              <><strong>Account details.</strong> Your email address and password (which our team cannot see), or the email address of your Lovable account if you sign in that way, and the times you verified your email and last signed in.</>,
+              <><strong>Google sign-in details.</strong> Only if you choose "Continue with Google": the name, email address, profile picture link and account number that Google gives us for your Google account. We do not receive your Google password, contacts or anything else from your Google account.</>,
               <><strong>Your client profile.</strong> Your name, email address, phone number, home city and your concierge's notes about your preferences. Your concierge enters these.</>,
               <><strong>Your journeys.</strong> Destinations, dates, residences, flights, transfers, reservations, suppliers, confirmation codes and instructions.</>,
               <><strong>Documents and photos.</strong> Confirmations, vouchers and other travel documents your concierge adds to your journey, and journey photos. You do not upload files yourself.</>,
               <><strong>Invoices and payment records.</strong> Invoice descriptions, amounts, due dates and status, and a record of each payment we have verified: amount, date, reference and who verified it.</>,
               <><strong>Experience requests.</strong> The experience you asked for, your preferred date, the number of guests and any note you write.</>,
               <><strong>Access records.</strong> Which journeys are assigned to you and whether your access is open, and who changed it.</>,
+              <><strong>Security and technical records.</strong> Each time you sign in, and each time the website or the app contacts our servers, the following is recorded automatically: your IP address, a description of your browser or device, the time, the address requested and, when you are signed in, your account number. An approximate location (city, region and country) is worked out from the IP address. Each sign-in session also keeps the IP address and device description with your account.</>,
             ]}
           />
-          <p>We do not collect card or bank details, your precise location, your contacts, or advertising identifiers.</p>
+          <p>We do not collect card or bank details, your precise (GPS) location, your contacts, or advertising identifiers. The apps and the website never ask for your location; the approximate location above comes only from the IP address.</p>
         </Section>
 
         <Section title="Why we use it">
           <p>Only to arrange and look after your journey: to build your itinerary, make reservations in your name, show you what has been arranged, record what has been paid and answer your requests. We do not advertise to you, profile you or sell your information.</p>
+          <p>The security and technical records are used only to keep accounts secure and to find and fix faults.</p>
         </Section>
 
         <Section title="Who can see it">
@@ -84,8 +87,9 @@ function PrivacyPage() {
         <Section title="Services that receive your details">
           <List
             items={[
-              <><strong>Lovable Cloud</strong> hosts the website, the database, private files and sign-in, and sends invitation and password emails for us. It holds everything listed above on our behalf.</>,
-              <><strong>Google</strong>, if you choose "Continue with Google": Google confirms your identity and gives us your email address and basic profile. Our website also loads its typefaces from Google's servers, so Google receives your browser's request, including your IP address.</>,
+              <><strong>Lovable Cloud</strong> hosts the website, the database, private files and sign-in, and sends invitation and password emails for us. It holds everything listed above on our behalf. Our database is hosted in the European Union. Lovable uses other companies to run this service, such as cloud hosting, network and email delivery providers; it publishes the current list at <a href="https://trust.lovable.dev/subprocessors" className={linkClass} target="_blank" rel="noreferrer">trust.lovable.dev/subprocessors</a>.</>,
+              <><strong>Google</strong>, if you choose "Continue with Google": Google confirms your identity and learns that you sign in to Golden Key Privé. It gives us the details listed under "Google sign-in details" above.</>,
+              <><strong>Google Fonts</strong>, on the website only: the website loads its typefaces from Google's servers, so Google receives your browser's request, including your IP address, on every page.</>,
               <><strong>Lovable sign-in</strong>, if you choose it: we receive the email address of that account.</>,
               <><strong>WhatsApp</strong>, only when you tap a WhatsApp button: the conversation takes place in WhatsApp under its own terms.</>,
               <><strong>Mercury</strong>, only when you open a payment link: your payment details go to the payment provider, never to us or to this app.</>,
@@ -99,10 +103,18 @@ function PrivacyPage() {
           <p>Golden Key Privé does not take payments and stores no card or bank details. You pay through a secure external link. We then record that the payment was received, which is what opens your journey.</p>
         </Section>
 
+        <Section title="Security, logs and backups">
+          <p>Every connection between your device and our servers is encrypted. Passwords are stored only in a scrambled form that cannot be read back, by us or by anyone else. Each client can open only their own journeys, documents and invoices.</p>
+          <p>The security and technical records described under "What we collect" are kept in our hosting provider's logs, not in our own client records. They cover the website and the apps alike. Our team cannot browse them inside Golden Key Privé, and they cannot be erased for one person on request. They expire on the provider's own schedule. The provider does not publish a retention period for these logs, so we cannot state one here.</p>
+          <p>Our hosting provider takes a daily backup of the database. According to its documentation, backups are kept for about 14 days and do not include stored files. Details we delete can therefore remain in a backup until it expires.</p>
+        </Section>
+
         <Section title="Website statistics and cookies">
+          <p><strong>This section applies to the website only.</strong> The Android and iPhone apps do not use these visitor statistics, do not load typefaces from Google and set no cookie. The apps send our servers only what is needed to sign you in, show your journeys, documents and invoices, send your experience requests and handle an account deletion request. The security and technical records above apply to the apps and the website in the same way.</p>
           <p>Our website uses Lovable's visitor analytics. It uses no cookies, stores nothing on your device, does not keep IP addresses and does not identify you. Lovable collects this data for us. <a href="https://lovable.dev/privacy" className={linkClass} target="_blank" rel="noreferrer">Lovable's privacy policy</a> explains how it handles it.</p>
           <p>It records the pages visited, where visitors came from, their country, browser, operating system and device type, how long they stay, how fast pages load, errors, and which buttons and links are clicked. Detailed data is kept for 90 days and daily summaries for a year.</p>
           <p>We record clicks and other actions for every visitor, unless your browser sends a Global Privacy Control signal. We count basic visit statistics for every visitor: pages visited, time on page, page speed and errors. This uses no cookies and doesn't identify you.</p>
+          <p>These statistics also run on the signed-in pages of the website. They are not connected to your account, but the page address recorded can include the internal number of a journey.</p>
           <p>Our hosting provider sets one strictly necessary cookie. It makes sure every page you load comes from the same version of the site. It holds no information about you and expires within 7 days.</p>
           <p>When you sign in, your sign-in session is kept in your browser or on your phone so you stay signed in. Signing out removes it.</p>
         </Section>
@@ -114,6 +126,9 @@ function PrivacyPage() {
               "Invoices and verified payment records: for as long as accounting and tax law require, even after your account is deleted, without your contact details.",
               "Booking records needed for contracts with suppliers or to resolve a dispute: for the applicable limitation period.",
               "Website statistics: 90 days in detail, one year as daily summaries.",
+              "Sign-in sessions, with their IP address and device description: until you sign out, the session expires or your account is deleted.",
+              "Security logs kept by our hosting provider: on the provider's own schedule. It does not publish a period, so we cannot state one.",
+              "Database backups: about 14 days, according to our hosting provider's documentation.",
             ]}
           />
         </Section>
@@ -123,6 +138,11 @@ function PrivacyPage() {
             You can ask us to delete your account at any time, from the Account screen in the app or the website, or from our{" "}
             <Link to="/delete-account" className={linkClass}>account deletion page</Link>. We complete requests within {DELETION_DAYS} days. That page lists exactly what is deleted and what we must keep.
           </p>
+          <p>Private documents of a journey on which you were the only traveller are deleted with your account. We keep them only for one of these reasons, which is recorded with your request:</p>
+          <List items={Object.values(KEEP_REASONS)} />
+          <p>Documents kept for one of these reasons are deleted by your concierge once the reason no longer applies.</p>
+          <p>When the deletion is completed, your concierge sends one confirmation email to the address your account used. A person sends it, not the system, and it names the reason if any documents were kept.</p>
+          <p>A deletion cannot reach the backups and security logs described above straight away; they expire on their own schedule. Emails and WhatsApp conversations with your concierge are held outside the app and are not removed by an account deletion.</p>
         </Section>
 
         <Section title="Your choices">

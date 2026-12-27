@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PublicPage } from "@/components/gk/PublicPage";
-import { DELETED_ITEMS, DELETION_DAYS, KEPT_ITEMS, LEGAL_NAME, PRIVACY_EMAIL, REGISTERED_ADDRESS } from "@/lib/account-deletion";
+import { DELETED_ITEMS, DELETION_DAYS, KEEP_REASONS, KEPT_ITEMS, LEGAL_NAME, NOT_REMOVED_AT_ONCE, PRIVACY_EMAIL, REGISTERED_ADDRESS } from "@/lib/account-deletion";
 
 export const Route = createFileRoute("/delete-account")({
   head: () => ({
@@ -23,7 +23,7 @@ const STEPS = [
   "Open Account and choose “Delete my account”.",
   "Confirm with your password. Your request is recorded and shown on your Account screen.",
   `Your concierge reviews it and completes the deletion within ${DELETION_DAYS} days. You can withdraw the request until then.`,
-  "When the deletion is completed, we confirm it once by email to the address your account used.",
+  "When the deletion is completed, your concierge sends one confirmation email to the address your account used. A person sends it, not the system.",
 ];
 
 function DeleteAccountPage() {
@@ -77,6 +77,26 @@ function DeleteAccountPage() {
             {KEPT_ITEMS.map((x) => <li key={x}>{x}</li>)}
           </ul>
         </div>
+      </section>
+
+      <section className="mt-12">
+        <h2 className="text-2xl">When private documents are kept</h2>
+        <p className="mt-3 leading-relaxed text-navy/80">
+          Private documents of a journey on which you were the only traveller are deleted with your account. Your concierge may keep them only for one of these reasons:
+        </p>
+        <ul className="mt-4 list-disc space-y-2 pl-5 leading-relaxed text-navy/80">
+          {Object.values(KEEP_REASONS).map((x) => <li key={x}>{x}</li>)}
+        </ul>
+        <p className="mt-4 leading-relaxed text-navy/80">
+          The reason is recorded with your request and named in your confirmation email. Your concierge deletes the documents once the reason no longer applies.
+        </p>
+      </section>
+
+      <section className="mt-12">
+        <h2 className="text-2xl">What cannot be removed straight away</h2>
+        <ul className="mt-4 list-disc space-y-2 pl-5 leading-relaxed text-navy/80">
+          {NOT_REMOVED_AT_ONCE.map((x) => <li key={x}>{x}</li>)}
+        </ul>
       </section>
 
       <p className="mt-12 leading-relaxed text-navy/70">

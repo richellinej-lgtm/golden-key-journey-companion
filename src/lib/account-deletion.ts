@@ -21,6 +21,13 @@ export const KEPT_ITEMS = [
   "A record that you asked for deletion and when it was completed.",
 ];
 
+/** What an account deletion cannot remove straight away. Periods come from the hosting provider's documentation only. */
+export const NOT_REMOVED_AT_ONCE = [
+  "Backups. Our hosting provider takes a daily backup of the database. Details we have deleted can remain in a backup until that backup expires, which the provider's documentation gives as about 14 days.",
+  "Security logs. The hosting provider's logs of sign-ins and requests hold IP addresses, browser or device descriptions and account numbers. We cannot erase them for one person. They expire on the provider's own schedule; the provider does not publish a period for them, so we cannot state one.",
+  "Emails and WhatsApp conversations with your concierge. They are held outside the app and are not removed by an account deletion. Write to us if you have a question about them.",
+];
+
 /** The only reasons for which private documents of a client's own journey may be kept after deletion. */
 export const KEEP_REASONS = {
   supplier_contract: "Booking record needed for a contract with a supplier",
