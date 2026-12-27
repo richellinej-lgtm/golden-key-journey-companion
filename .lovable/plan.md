@@ -1,121 +1,118 @@
-# Pre-launch security remediation for Golden Key Privé
+# Golden Key Privé automated client emails: review and phased plan
 
-Nothing in this plan has been applied. The database, the published site and all records are unchanged.
+This was a read-only review. Nothing was sent, changed, published or altered in DNS.
 
-## What I checked first
+## Findings
 
-- The 68 live checks as the fictional client all passed; the deep scan reported 1 important and 7 lower-risk findings. None exposes one client's data to another.
-- The catalogue has 5 experiences, all active. There is no separate "published" state for experiences: "active" is the only switch, so "active" is what the new rule will require.
-- There are 4 accounts (1 administrator, 2 real clients, 1 TEST client), all confirmed. No invitation is pending right now.
-- The web portal and the Android notes both use a client's own traveller row as the "refresh now" signal. Simply hiding revoked or draft assignments would break live locking, so that fix needs a replacement signal (section 6).
-- Documents already use 5-minute links; private images use 60-minute links.
+### How emails are sent today
+- Invitations: an administrator presses "Send invitation" on the Clients screen. The backend's built-in sign-in service sends its standard Invite email, and the link leads to the password page on goldenkeyjourney.com.
+- Password resets: requested from the sign-in page; the same built-in service sends its standard reset email.
+- Both go out from Lovable's default sender with unbranded default wording. No branded templates exist in the project.
+- Account deletion confirmations are written by hand: the administrator opens a prepared email in their own mailbox and ticks "I have sent it".
+- No other email is sent. Payments, access, itinerary changes and experience requests produce no email.
+- The delivery log shows no events in the last 14 days. I can't confirm whether default-sender emails are ever listed there.
 
-## Fixes
+### Email domain and provider
+- goldenkeysxm.com is already verified and active for sending in your workspace.
+- It is not yet attached to this project, so the project cannot send branded email today.
+- goldenkeyjourney.com (the portal address) is not set up for email.
+- No outside email provider (Resend, SendGrid, Mailgun account of your own, etc.) is configured. The provider would be Lovable's built-in email service.
+- Recommended sender: goldenkeysxm.com, with replies directed to support@goldenkeysxm.com. I could not see the exact sending address from here; it is shown in More → Emails once attached.
 
-### 1. Experience request status (important)
-- A request created by a client always starts as "new", whatever the app sends.
-- Clients still cannot edit or delete a request. Only administrators change its status.
+### Configuration and costs
+- Attaching the domain is one step you complete yourself in a setup window. As it is already verified, I expect no DNS change; if the window asks for one, we stop and review.
+- No new subscription. Your workspace is on Pro: 50,000 app emails a month are included (4 credits per further 1,000), with hourly limits of 100 app emails and 500 sign-in emails. With 16 clients this is far below the limits.
+- The timed emails (reminders, arrival, thank-you) need one background check that runs hourly. Each run uses a small amount of run credits and wakes the database. I have not measured the amount; Phase 3 reports it after the first days.
+- Delivery history is visible for 14 days on Pro (30 on Business).
 
-### 2. Which experiences a client may request
-- The experience must exist and be active in the catalogue at the moment of the request.
-- The client account must be active.
-- A request tied to a journey still needs open access to that journey (deposit rule or administrator grant).
-- Existing behaviour kept: an active client may send a general request without a journey.
+### Things you should know before approving
+- Every app email carries a small unsubscribe line added by the email service, except essential ones (payment confirmation, deletion confirmation). It cannot be removed from reminders or thank-you emails. Unsubscribing never blocks sign-in or password emails.
+- The service is for client-specific service emails only. None of the nine may carry offers or promotions.
+- Journeys store an arrival date but no arrival time or time zone. "24 hours before" therefore means "the day before arrival", sent in the morning, Sint Maarten time.
+- Reservations have no "confirmed" state and no change history, so an itinerary update email cannot fire by itself without flooding clients on every edit.
+- The preview and the live site share one database, so a test in preview acts on real records. The plan includes a safety list for this.
+- The privacy policy currently names no email delivery service and says the concierge sends the deletion confirmation personally. Both need a wording update when the matching phase goes live.
+- 10 of 16 client records have no sign-in yet.
 
-### 3. Shorter private links
-- Private images: 60 minutes reduced to 5 minutes, refreshed automatically while the screen is open.
-- Documents: 5 minutes reduced to 1 minute, since the link is opened immediately.
-- A link already opened keeps working until it expires; this limits that window, it cannot remove it.
+## How each email would be triggered
 
-### 4. Invitation links
-- The invitation action ignores any address it is sent and uses a fixed approved list: goldenkeyjourney.com, www.goldenkeyjourney.com, the published Lovable address and the preview address. Anything else falls back to goldenkeyjourney.com.
+General rules for all nine:
+- Sent only by the server, never by the browser or the phone. The server re-reads the record, checks who is asking, and takes the recipient's address from the client record, never from the screen.
+- Each email carries a unique key built from the record it belongs to, so a retry or double click cannot send it twice.
+- Journey emails go only to travellers who can open that journey at that moment (same rule as the portal). Deactivated or revoked clients receive nothing.
 
-### 5. Administrator permissions, account creation and pending invitations
-- Admin lookup: an account can only check its own role, never someone else's.
-- The "first account becomes administrator" rule is removed. Your administrator account keeps its role; new administrators are added only by an existing administrator.
-- The account-creation routine can no longer be called from outside the database.
-- Each invitation records which administrator sent it and when.
-- When an invited person creates their account, they are linked to the client record only if: that client was actually invited, the client is still active, and the administrator who sent it is still an administrator. Otherwise the account is created with no client link and sees nothing.
-- Deactivating a client therefore also cancels their pending invitation.
-- The two real clients and the TEST client are already linked, so nothing changes for them.
+| Email | Trigger | Duplicate protection |
+|---|---|---|
+| 1a Invitation | Existing "Send invitation" button, restyled template | "Resend" stays a deliberate admin action |
+| 1b Welcome | Client finishes setting their password and is linked | Once per account |
+| 2 Payment confirmation | Admin records a verified payment | Once per payment record; voided records send nothing |
+| 3 Journey access activated | After a payment record, access grant or publication opens a journey | Once per traveller and journey opening |
+| 4 Itinerary update | New admin button "Notify travellers of itinerary update" with an optional note | One per press; button confirms before sending |
+| 5 Reminders | Hourly check: 7 days before and the day before arrival | Once per traveller, journey, reminder and arrival date |
+| 6 Arrival-day welcome | Same check, on the arrival date | Same |
+| 7 Thank-you and review | Same check, the day after the end date | Same |
+| 8 Request acknowledgement | Client submits an experience request | Once per request |
+| 9 Deletion confirmation | Admin completes a deletion | Once per deletion request; manual email stays as fallback |
 
-### 6. Draft journeys and revoked assignments
-- A client will see an assignment only while the journey is published, not a template, the client is active and access is not revoked. An unpaid assignment stays visible, because the locked card needs it.
-- To keep live locking and unlocking, a new private "refresh signal" is added per account. It carries only a timestamp, never journey details, and is updated whenever an administrator changes that client's journeys, invoices, verified payments, access or active status.
-- This is done in two steps so the current Android build keeps working:
-  - Step 6a (now): add the new signal; the web portal listens to both old and new.
-  - Step 6b (after the Android update is installed): hide draft and revoked assignments.
+## Monitoring
+- More → Emails shows each email, its outcome and failures, with a preview and "Send test" per template.
+- New admin screen "Email activity": recent sent, bounced, rejected and blocked emails by client, read live from the email service (14 days). No email content or new client data is stored in the database.
+- When a send fails at the moment of an admin action, the admin sees it on screen immediately.
 
-### Kept exactly as it is
-- The 50% deposit rule, administrator grant and revoke, the client active switch, verified payment records and their history.
-- Every client, journey, assignment, invoice, receipt, document and file. No row is deleted or edited; the fixes change rules, not records.
+## Previewing and testing with fictional accounts
+- Every template has fictional sample data and can be previewed and test-sent from More → Emails.
+- A safety list: until you switch an email type on, it is delivered only to approved test addresses (the existing richellinej+test… and +review accounts). Real clients receive nothing.
+- Each phase ends with a full run using the TEST clients and journeys: record a test payment, open access, press the itinerary button, move a test journey's dates to fire the timed emails, then restore everything.
+- Checked in phone-width and desktop mail views.
 
-## Does the Android app need a new build?
+## Android application
+- No Android update is required. All emails are sent by the server, and links open the web portal.
+- Requests made in the Android app are written straight to the database, so their acknowledgement is picked up by the hourly check (within the hour) rather than instantly. An instant version would need a small Android change later; optional.
+- ANDROID_HANDOFF.md would receive a short note only. No mobile app file changes.
 
-- Fixes 1, 2, 4 and 5 apply to the Android app immediately, with no new build. One caveat: if the app sends a status with a request, it will simply be stored as "new".
-- Fix 3: the web change needs no Android build, but the Android app sets its own link lifetime. Shortening it there needs a new build.
-- Fix 6b: needs a new Android build first, so the app listens to the new refresh signal. Until then I leave 6b off and report findings 7 and 8 as still open.
-- I cannot see the Android code from this project, so these points are based on the hand-over note, not on the app itself.
+## Design
+- Logo header (original Golden Key Concierge logo), navy header band, ivory panel, champagne gold rules and buttons, serif headings, tagline "One Key. Endless Experiences.", footer with support@goldenkeysxm.com, WhatsApp +1 (721) 584-0828 and the portal link.
+- Single column, large tap targets, readable without images. Outer email background stays white for reliable display in all mail apps.
 
-`ANDROID_HANDOFF.md` will be updated with: the new refresh signal and how to subscribe, the request rules (status ignored, active experience required), recommended link lifetimes, and the note that assignment rows will disappear for draft or revoked journeys.
+## Phased implementation
 
-## Tests (fictional accounts only)
+Phase 0 — Setup (you)
+- Attach goldenkeysxm.com to this project in the setup window. No DNS edits expected.
 
-Run before and after, against TEST clients and TEST journeys only. Each temporary change is made on a TEST row and put back; real rows are compared by fingerprint before and after to prove they are untouched.
+Phase 1 — Foundation and sign-in emails
+- Shared branded layout; branded Invitation and Password reset (plus the other four standard sign-in emails, which must exist together).
+- Safety list and per-email on/off switch.
+- Sign-in rules, links and the invitation process itself are unchanged; only the look and wording of the emails change. This adds one server address that the sign-in service calls to fetch the branded email.
+- Preview, test with a fictional invitation, your approval, publish.
 
-- Fully paid client: sees own journey, itinerary, own and shared invoices, opens own document through a signed link; the link fails after expiry; another journey's document is refused.
-- 50% and 49% boundary: open at 50%, locked at 49%.
-- Deactivated account: sees nothing, cannot request, receives the refresh signal; reactivated restores access.
-- Revoked access: journey, documents and invoices hidden; live screen locks without reload; after 6b the assignment row is hidden too.
-- Draft journey assigned to a client: nothing visible, including the assignment after 6b.
-- Cross-client isolation: two TEST clients on the same and on different journeys; neither reads the other's client record, invoices, documents, files or requests.
-- Legitimate experience requests: active client, active experience, with and without a journey: accepted and stored as "new".
-- Rejected requests: status "confirmed" sent by a client is stored as "new"; inactive experience refused; locked journey refused; another user's name refused; client edit of a request refused.
-- Administrator: changes a request status; grant, revoke and payment rule still work; record and void a verified payment still unlocks and locks live.
-- Invitations: an unapproved address is replaced by goldenkeyjourney.com (checked without sending an email); invitation of a deactivated client does not link.
-- Admin lookup for another account refused; own role still readable.
-- Unit tests for the approved-address list and the link lifetimes; the existing 8 access-rule tests stay.
-- A second TEST login is needed for the isolation tests. I will create one fictional account (example.com address, no email sent) and link it to an existing TEST client.
+Phase 2 — Emails tied to an action
+- Welcome, payment confirmation, access activated, request acknowledgement, deletion confirmation, itinerary update button.
+- Email activity screen.
+- Privacy policy and deletion page wording prepared for approval.
 
-## Order of work
+Phase 3 — Timed emails
+- Hourly check for reminders, arrival-day and thank-you emails, and Android request acknowledgements.
+- Report of the running cost after the first days.
 
-```text
-Step 1  Fingerprint real records.
-Step 2  Database rules for fixes 1, 2, 5 and 6a (additive; undo statements prepared).
-Step 3  Web code for fixes 3, 4 and the new refresh signal. Not published.
-Step 4  Run the full test list in the preview; rerun the quick and deep scans.
-Step 5  Compare fingerprints; report to you.
-Step 6  You approve: publish the web portal.
-Step 7  You install the updated Android build; then I apply 6b and retest.
-```
+Phase 4 — Go live
+- Switch each email type on for real clients one at a time, after your approval of each.
 
-Because one database serves the preview, the published site and the Android app, Step 2 takes effect for everyone the moment it runs. That is why it waits for your approval of this plan.
+## What is not touched
+- Sign-in rules, payment verification, the 50% deposit rule, journey access rules, existing client records and mobile app files.
+- No database tables or rules are planned. Payment and access records are only read.
 
-## Decisions for you
-
-1. Step 6b: wait for the Android update (recommended), or apply it now and accept that the current Android build may not lock a revoked journey until the app is reopened?
-2. May I create one extra fictional login for the isolation tests?
-3. General requests without a journey: keep allowing them for any active client (current behaviour), or require at least one open journey?
+## Decisions needed from you
+1. Sender: goldenkeysxm.com with replies to support@goldenkeysxm.com (recommended), or set up goldenkeyjourney.com instead (needs DNS records).
+2. Shared booking invoices: send the payment confirmation to every active traveller on the journey (recommended), or only when the invoice belongs to one client.
+3. Itinerary updates by button (recommended) rather than on every edit.
+4. Review request: which link (Google, TripAdvisor, or reply by email)?
+5. Morning send time for timed emails: 9:00 Sint Maarten time proposed.
 
 ## Technical details
-
-Database (one migration for Step 2, a second for 6b):
-- `experience_requests`: a `BEFORE INSERT` trigger that sets `status := 'new'` for non-admins (so an older app sending a status is not rejected); policy additionally requires `experience_id is not null and exists (select 1 from experiences e where e.id = experience_id and e.active)`, plus the existing journey/active-client condition. No client UPDATE or DELETE policy exists today; none is added.
-- `has_role(_user_id, _role)`: add `_user_id = (select auth.uid())` to the body. All policies and `can_view_trip` already pass `auth.uid()`; `inviteClient` passes the caller's own id.
-- `handle_new_user()`: remove the first-admin branch; link only `where lower(email) = lower(new.email) and user_id is null and invited_at is not null and access_enabled and has an admin inviter`; `revoke execute ... from public, anon, authenticated`.
-- `clients.invited_by uuid null` (new column, set by `inviteClient`); inviter check uses `user_roles` directly inside the definer function.
-- `client_sync (user_id uuid primary key, bumped_at timestamptz)`: RLS `user_id = (select auth.uid())` SELECT only, GRANT SELECT to authenticated, added to `supabase_realtime`. Rows seeded for linked clients. `touch_trip_travellers` and new triggers on `trip_clients` and `clients` upsert `bumped_at = now()` for the affected users.
-- 6b: `trip_clients` client SELECT policy becomes own client row `and access_enabled and access_status <> 'revoked'` and trip `published and not is_template` (via a definer helper to avoid policy recursion on `trips`).
-- No change to `can_view_trip`, `deposit_met`, `applicable_payments`, `my_locked_trips`, `payments`, `payment_receipts` or storage policies.
-
-Code:
-- `src/lib/admin.functions.ts`: allowlist for `redirectTo`, set `invited_by`; allowlist helper in a plain module with a unit test.
-- `src/components/gk/PrivateImage.tsx`: 300 s expiry, `staleTime` 4 min, `refetchInterval` 4 min.
-- `src/lib/trip-queries.ts`: document link 60 s.
-- `src/hooks/use-live-journeys.ts`: add `client_sync`; drop `trip_clients` only after 6b.
-- `ANDROID_HANDOFF.md`, `AGENTS.md` rule for the refresh signal, `roadmap.md`.
-
-Known limits:
-- A signed link already issued cannot be cancelled before it expires.
-- Invitation emails already sent are not recalled; they simply stop linking when the conditions above fail.
-- Android behaviour is not verifiable from this project.
+- Auth emails: scaffolded managed auth templates and webhook route at /lovable/email/auth/webhook; templates in src/lib/email-templates. inviteUserByEmail and resetPasswordForEmail calls stay as they are.
+- App emails: scaffolded registry and server-only sendTemplateEmail helper; replyTo set to support; one fixed template per server function, no generic send endpoint.
+- New server functions (admin-checked via has_role where applicable) called after the existing browser writes: notify receipt, notify access, notify itinerary, welcome, request acknowledgement. They read through the caller's session so RLS and can_view_trip decide. completeAccountDeletion sends email 9 with essential: true and sets confirmation_sent_at.
+- Idempotency keys from record IDs (receipt ID, request ID, trip + client + milestone + date). To verify in Phase 1: how long the service remembers a key. If too short for "access activated", the fallback is one "notified at" timestamp on the traveller assignment, brought to you for approval first as a database change.
+- Timed emails: one hourly App Workflow under src/lib/workflows (24 runs a day; starts only after publishing) that sends at the chosen morning hour and sweeps unacknowledged requests. No cron job, queue or email table.
+- Email activity screen reads listEmailLogs server-side for admins.
+- Safety list and switches live in one code file; tests cover recipient selection, key building and the safety list.
