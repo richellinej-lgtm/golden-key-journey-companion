@@ -29,6 +29,8 @@ import { Route as AuthenticatedTripsTripIdRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminPreviewTripIdRouteImport } from './routes/_authenticated/admin/preview.$tripId'
 import { Route as AuthenticatedAdminTripsIndexRouteImport } from './routes/_authenticated/admin/trips.index'
 import { Route as AuthenticatedAdminTripsTripIdRouteImport } from './routes/_authenticated/admin/trips.$tripId'
+import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
+import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -138,6 +140,16 @@ const AuthenticatedAdminTripsTripIdRoute =
     path: '/trips/$tripId',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
+  id: '/lovable/email/auth/preview',
+  path: '/lovable/email/auth/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
+  id: '/lovable/email/auth/webhook',
+  path: '/lovable/email/auth/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -158,6 +170,8 @@ export interface FileRoutesByFullPath {
   '/trips/': typeof AuthenticatedTripsIndexRoute
   '/admin/preview/$tripId': typeof AuthenticatedAdminPreviewTripIdRoute
   '/admin/trips/$tripId': typeof AuthenticatedAdminTripsTripIdRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/admin/trips/': typeof AuthenticatedAdminTripsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -178,6 +192,8 @@ export interface FileRoutesByTo {
   '/trips': typeof AuthenticatedTripsIndexRoute
   '/admin/preview/$tripId': typeof AuthenticatedAdminPreviewTripIdRoute
   '/admin/trips/$tripId': typeof AuthenticatedAdminTripsTripIdRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/admin/trips': typeof AuthenticatedAdminTripsIndexRoute
 }
 export interface FileRoutesById {
@@ -201,6 +217,8 @@ export interface FileRoutesById {
   '/_authenticated/trips/': typeof AuthenticatedTripsIndexRoute
   '/_authenticated/admin/preview/$tripId': typeof AuthenticatedAdminPreviewTripIdRoute
   '/_authenticated/admin/trips/$tripId': typeof AuthenticatedAdminTripsTripIdRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/_authenticated/admin/trips/': typeof AuthenticatedAdminTripsIndexRoute
 }
 export interface FileRouteTypes {
@@ -224,6 +242,8 @@ export interface FileRouteTypes {
     | '/trips/'
     | '/admin/preview/$tripId'
     | '/admin/trips/$tripId'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/admin/trips/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -244,6 +264,8 @@ export interface FileRouteTypes {
     | '/trips'
     | '/admin/preview/$tripId'
     | '/admin/trips/$tripId'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/admin/trips'
   id:
     | '__root__'
@@ -266,6 +288,8 @@ export interface FileRouteTypes {
     | '/_authenticated/trips/'
     | '/_authenticated/admin/preview/$tripId'
     | '/_authenticated/admin/trips/$tripId'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/_authenticated/admin/trips/'
   fileRoutesById: FileRoutesById
 }
@@ -277,6 +301,8 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SupportRoute: typeof SupportRoute
+  LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
+  LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -421,6 +447,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminTripsTripIdRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/lovable/email/auth/preview': {
+      id: '/lovable/email/auth/preview'
+      path: '/lovable/email/auth/preview'
+      fullPath: '/lovable/email/auth/preview'
+      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/auth/webhook': {
+      id: '/lovable/email/auth/webhook'
+      path: '/lovable/email/auth/webhook'
+      fullPath: '/lovable/email/auth/webhook'
+      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -479,6 +519,8 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SupportRoute: SupportRoute,
+  LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
+  LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

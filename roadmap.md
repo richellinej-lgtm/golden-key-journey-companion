@@ -41,8 +41,8 @@
 - [ ] User: open the reviewer invitation, set the password, enter the sign-in in the Play and App Store consoles
 
 ## Branded client emails (plan approved 27 Dec 2026, .lovable/plan/; Phases 0 and 1 only)
-- [ ] Phase 0 (user): attach the verified goldenkeysxm.com sender to this project in the email setup window; stop if any DNS record is requested
-- [ ] Phase 1a: six branded sign-in email templates (invitation, password reset and the four others), replies to support@goldenkeysxm.com, preview images of each; not published
+- [x] Phase 0: sender notify.goldenkeysxm.com attached and active (27 Dec 2026); no DNS change made
+- [x] Phase 1a: six branded sign-in email templates built, replies to support@goldenkeysxm.com, previews in Files (client-emails/sign-in-previews); not published, branded emails not active until published
 - [ ] Phase 1b (user): review and approve templates
 - [ ] Phase 1c: after approval, publish, test invitation and reset with an approved fictional account only, report failure and fallback behaviour; privacy policy addition naming the email delivery service
 - [ ] Not started, separate approval: Phase 2 action emails, Phase 3 timed emails, Phase 4 go-live
