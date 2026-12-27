@@ -24,6 +24,9 @@ describe("account deletion requests", () => {
   });
   it("tells the client in the confirmation when documents were kept, and why", () => {
     expect(deletionConfirmationEmail("27 December 2026", null).body).not.toContain("documents of your journey are kept");
-    expect(deletionConfirmationEmail("27 December 2026", "dispute").body).toContain("open dispute, claim or refund");
+    const body = deletionConfirmationEmail("27 December 2026", "dispute").body;
+    expect(body).toContain("open dispute, claim or refund");
+    expect(body).toContain("deletes them manually");
+    expect(body).toContain("deletion is not automatic");
   });
 });

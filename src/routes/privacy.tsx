@@ -110,7 +110,9 @@ function PrivacyPage() {
         </Section>
 
         <Section title="Website statistics and cookies">
-          <p><strong>This section applies to the website only.</strong> The Android and iPhone apps do not use these visitor statistics, do not load typefaces from Google and set no cookie. The apps send our servers only what is needed to sign you in, show your journeys, documents and invoices, send your experience requests and handle an account deletion request. The security and technical records above apply to the apps and the website in the same way.</p>
+          <p><strong>This section applies to the website only.</strong> Website analytics, Google Fonts and website cookies are separate from native mobile app activity.</p>
+          <p>The Android 1.4 app is a native Expo React Native application. No dedicated advertising, analytics or crash-reporting SDK has been identified in its reviewed source. The reviewed source also does not show use of the website's visitor statistics, Google Fonts or cookies. Final production build verification remains outstanding, so these statements describe the reviewed source and are not a guarantee about the final production build.</p>
+          <p>The reviewed Android app source uses our servers to sign you in, show your journeys, documents and invoices, send your experience requests and handle an account deletion request. The security and technical records above apply to those requests.</p>
           <p>Our website uses Lovable's visitor analytics. It uses no cookies, stores nothing on your device, does not keep IP addresses and does not identify you. Lovable collects this data for us. <a href="https://lovable.dev/privacy" className={linkClass} target="_blank" rel="noreferrer">Lovable's privacy policy</a> explains how it handles it.</p>
           <p>It records the pages visited, where visitors came from, their country, browser, operating system and device type, how long they stay, how fast pages load, errors, and which buttons and links are clicked. Detailed data is kept for 90 days and daily summaries for a year.</p>
           <p>We record clicks and other actions for every visitor, unless your browser sends a Global Privacy Control signal. We count basic visit statistics for every visitor: pages visited, time on page, page speed and errors. This uses no cookies and doesn't identify you.</p>
@@ -122,7 +124,7 @@ function PrivacyPage() {
         <Section title="How long we keep it">
           <List
             items={[
-              "Your account, profile, journeys and documents: for as long as you are a client.",
+              "Your account, profile, journeys and documents: for as long as reasonably necessary to provide our services, administer your account, resolve disputes and meet applicable legal and accounting obligations.",
               "Invoices and verified payment records: for as long as accounting and tax law require, even after your account is deleted, without your contact details.",
               "Booking records needed for contracts with suppliers or to resolve a dispute: for the applicable limitation period.",
               "Website statistics: 90 days in detail, one year as daily summaries.",
@@ -131,6 +133,7 @@ function PrivacyPage() {
               "Database backups: about 14 days, according to our hosting provider's documentation.",
             ]}
           />
+          <p>We review client records manually and delete them manually when they are no longer needed, including through the account deletion process. There is no automatic deletion schedule for client records.</p>
         </Section>
 
         <Section title="Deleting your account">
@@ -140,7 +143,7 @@ function PrivacyPage() {
           </p>
           <p>Private documents of a journey on which you were the only traveller are deleted with your account. We keep them only for one of these reasons, which is recorded with your request:</p>
           <List items={Object.values(KEEP_REASONS)} />
-          <p>Documents kept for one of these reasons are deleted by your concierge once the reason no longer applies.</p>
+          <p>Golden Key Concierge manually reviews documents kept for one of these reasons. When the documented reason for retention no longer applies, the concierge deletes them manually; deletion is not automatic.</p>
           <p>When the deletion is completed, your concierge sends one confirmation email to the address your account used. A person sends it, not the system, and it names the reason if any documents were kept.</p>
           <p>A deletion cannot reach the backups and security logs described above straight away; they expire on their own schedule. Emails and WhatsApp conversations with your concierge are held outside the app and are not removed by an account deletion.</p>
         </Section>

@@ -88,7 +88,7 @@ function DeleteAccountPage() {
           {Object.values(KEEP_REASONS).map((x) => <li key={x}>{x}</li>)}
         </ul>
         <p className="mt-4 leading-relaxed text-navy/80">
-          The reason is recorded with your request and named in your confirmation email. Your concierge deletes the documents once the reason no longer applies.
+          The reason is recorded with your request and named in your confirmation email. Golden Key Concierge manually reviews retained documents and deletes them manually when the documented reason for retention no longer applies. Deletion is not automatic.
         </p>
       </section>
 

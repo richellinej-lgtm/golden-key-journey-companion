@@ -48,7 +48,7 @@ export function canCompleteDeletion(deleteDocuments: boolean, keepReason: unknow
 /** The confirmation sent to the client's own address once the deletion is completed. */
 export function deletionConfirmationEmail(completedOn: string, keptReason: KeepReason | null) {
   const kept = keptReason
-    ? `\n\nSome booking documents of your journey are kept for the following reason: ${KEEP_REASONS[keptReason].toLowerCase()}. They are deleted once that reason no longer applies.`
+    ? `\n\nSome booking documents of your journey are kept for the following reason: ${KEEP_REASONS[keptReason].toLowerCase()}. Golden Key Concierge manually reviews them and deletes them manually when the documented reason for retention no longer applies; deletion is not automatic.`
     : "";
   return {
     subject: "Your Golden Key Privé account has been deleted",
