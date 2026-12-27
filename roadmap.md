@@ -43,7 +43,9 @@
 ## Branded client emails (plan approved 27 Dec 2026, .lovable/plan/; Phases 0 and 1 only)
 - [x] Phase 0: sender notify.goldenkeysxm.com attached and active (27 Dec 2026); no DNS change made
 - [x] Phase 1a: six branded sign-in email templates built, replies to support@goldenkeysxm.com, previews in Files (client-emails/sign-in-previews); not published, branded emails not active until published
-- [ ] Phase 1b (user): review and approve templates
-- [ ] Phase 1c: after approval, publish, test invitation and reset with an approved fictional account only, report failure and fallback behaviour; privacy policy addition naming the email delivery service
+- [x] Phase 1b: templates approved by the owner 27 Dec 2026
+- [x] Phase 1c publish: published 27 Dec 2026, email setup complete, branded sign-in emails active for all accounts
+- [ ] Phase 1c test (owner + agent): fictional client richellinej+emailtest@gmail.com only — invitation, activation, password reset, sign-in, then delivery log check and report; on failure switch back to default emails. Do not touch the App Review account
+- [ ] Privacy policy addition naming the email delivery service, for approval
 - [ ] Not started, separate approval: Phase 2 action emails, Phase 3 timed emails, Phase 4 go-live
 - [ ] User: exact Golden Key Concierge Google Reviews link (needed before Phase 3)
