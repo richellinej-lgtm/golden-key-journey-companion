@@ -514,6 +514,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      assignment_visible: {
+        Args: { _client_id: string; _trip_id: string }
+        Returns: boolean
+      }
       can_view_trip: { Args: { _trip_id: string }; Returns: boolean }
       deposit_met: {
         Args: { _client_id: string; _trip_id: string }

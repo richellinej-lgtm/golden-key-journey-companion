@@ -95,3 +95,16 @@ No new build is required for these three rules; version 1.1 keeps working. They 
 
 Fictional clients are named `TEST …` with `test.*@example.com` addresses, on journeys named
 `TEST · …`. They are removed before production use.
+
+## Final journey privacy enforcement of 27 Dec 2026 (live in the database now)
+
+Applied after version 1.2 was installed and tested. A signed-in client now receives a
+`trip_clients` row only when it is their own, their account is active, the journey is published
+and not a template, and access is not revoked. Rows for draft, archived, template or revoked
+journeys are no longer returned, and no change events arrive for them.
+
+- Nothing to change in version 1.2: journeys come from `trips`, locked journeys from
+  `my_locked_trips()`, and the refresh signal from `client_sync`.
+- Version 1.1 still opens and shows the right journeys, but may not lock a revoked journey
+  until the app returns to the foreground; clients should update to 1.2.
+- `trip_clients.synced_at` is still written for now; do not rely on it.
