@@ -21,6 +21,39 @@ export const KEPT_ITEMS = [
   "A record that you asked for deletion and when it was completed.",
 ];
 
+/** The only reasons for which private documents of a client's own journey may be kept after deletion. */
+export const KEEP_REASONS = {
+  supplier_contract: "Booking record needed for a contract with a supplier",
+  dispute: "Open dispute, claim or refund",
+  legal: "Accounting, tax or other legal requirement",
+} as const;
+export type KeepReason = keyof typeof KEEP_REASONS;
+
+export function isKeepReason(v: unknown): v is KeepReason {
+  return typeof v === "string" && Object.hasOwn(KEEP_REASONS, v);
+}
+
+/** Documents are deleted unless a legitimate reason to keep them is stated. */
+export function canCompleteDeletion(deleteDocuments: boolean, keepReason: unknown): boolean {
+  return deleteDocuments || isKeepReason(keepReason);
+}
+
+/** The confirmation sent to the client's own address once the deletion is completed. */
+export function deletionConfirmationEmail(completedOn: string, keptReason: KeepReason | null) {
+  const kept = keptReason
+    ? `\n\nSome booking documents of your journey are kept for the following reason: ${KEEP_REASONS[keptReason].toLowerCase()}. They are deleted once that reason no longer applies.`
+    : "";
+  return {
+    subject: "Your Golden Key Privé account has been deleted",
+    body:
+      `Hello,\n\nWe confirm that your Golden Key Privé account was deleted on ${completedOn}, as you requested. ` +
+      "Your sign-in, profile, journey assignments and experience requests have been removed.\n\n" +
+      "As our privacy policy explains, invoices and verified payment records are kept without your contact details for as long as accounting and tax law require." +
+      kept +
+      `\n\nThis is the last message we send to this address about your account. Questions: ${PRIVACY_EMAIL}.\n\n${LEGAL_NAME}`,
+  };
+}
+
 export type DeletionStatus = "pending" | "withdrawn" | "declined" | "completed";
 
 /** A new request is possible only when no request is waiting. */

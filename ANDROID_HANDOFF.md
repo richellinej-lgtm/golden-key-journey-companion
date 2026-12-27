@@ -189,12 +189,14 @@ Fixed values for the app and the store listings:
    `select id, status, requested_at, handled_at, admin_note from account_deletion_requests
    where user_id = <own id> order by requested_at desc limit 1`.
    - `pending`: "Deletion requested on <date>. Your concierge will complete it within 30 days. Until
-     then your account stays open and you can withdraw the request." plus "Withdraw my request"
+     then your account stays open and you can withdraw the request. When it is completed, we confirm it
+     by email." plus "Withdraw my request"
      (calls the RPC; on `true` show "Your deletion request has been withdrawn.").
    - `declined`: "Your request of <date> was not completed: <admin_note>. You can ask again or
      contact your concierge." and allow a new request.
    - `withdrawn` or no row: allow a request.
-6. **After completion** the login no longer exists. An access token issued earlier can still read the
+6. **After completion** the login no longer exists. The concierge confirms completion once by email to
+   the account address; the app sends nothing and shows no completion screen. An access token issued earlier can still read the
    own `completed` row until it expires (up to an hour): treat `completed` as signed out. When a token
    refresh or any request fails with an authentication error, clear the stored session and every
    cached journey, document link and payment detail, and return to the sign-in screen with no crash

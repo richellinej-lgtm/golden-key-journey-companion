@@ -33,5 +33,7 @@
 - [x] Tested with a temporary fictional account (13 rule checks, 10 screen checks); all records identical afterwards; ANDROID_HANDOFF.md updated
 - [x] Stored documents and a client without invoices tested with disposable records; website published 27 Dec 2026
 - [ ] User: retention period from accountant (wording kept as is until then), backup retention to confirm
-- [ ] Not built: confirmation emails for deletion requests (no email sending set up beyond sign-in emails)
+- [x] Documents kept only with a recorded reason; administrator sends the completion confirmation from their own mailbox and records it (tested with disposable records; not published yet)
+- [ ] User: publish the two changes above; set up an email domain if the completion confirmation should be sent automatically
+- [ ] User: delete kept documents by hand once the stated reason no longer applies (no reminder built)
 - [ ] Android 1.4 (outside this project): Account screen and deletion request per ANDROID_HANDOFF.md; SDK list for the store forms

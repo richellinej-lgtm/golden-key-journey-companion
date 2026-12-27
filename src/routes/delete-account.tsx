@@ -23,6 +23,7 @@ const STEPS = [
   "Open Account and choose “Delete my account”.",
   "Confirm with your password. Your request is recorded and shown on your Account screen.",
   `Your concierge reviews it and completes the deletion within ${DELETION_DAYS} days. You can withdraw the request until then.`,
+  "When the deletion is completed, we confirm it once by email to the address your account used.",
 ];
 
 function DeleteAccountPage() {

@@ -18,6 +18,8 @@ export type Database = {
         Row: {
           admin_note: string | null
           client_id: string | null
+          confirmation_sent_at: string | null
+          documents_kept_reason: string | null
           handled_at: string | null
           handled_by: string | null
           id: string
@@ -32,6 +34,8 @@ export type Database = {
         Insert: {
           admin_note?: string | null
           client_id?: string | null
+          confirmation_sent_at?: string | null
+          documents_kept_reason?: string | null
           handled_at?: string | null
           handled_by?: string | null
           id?: string
@@ -45,6 +49,8 @@ export type Database = {
         Update: {
           admin_note?: string | null
           client_id?: string | null
+          confirmation_sent_at?: string | null
+          documents_kept_reason?: string | null
           handled_at?: string | null
           handled_by?: string | null
           id?: string
@@ -563,7 +569,11 @@ export type Database = {
       }
       can_view_trip: { Args: { _trip_id: string }; Returns: boolean }
       complete_account_deletion: {
-        Args: { _delete_documents: boolean; _request_id: string }
+        Args: {
+          _delete_documents: boolean
+          _keep_reason?: string
+          _request_id: string
+        }
         Returns: Json
       }
       deposit_met: {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canRequestDeletion, DELETION_DAYS } from "@/lib/account-deletion";
+import { canCompleteDeletion, canRequestDeletion, deletionConfirmationEmail, DELETION_DAYS } from "@/lib/account-deletion";
 
 describe("account deletion requests", () => {
   it("lets a client ask when nothing is waiting", () => {
@@ -15,5 +15,15 @@ describe("account deletion requests", () => {
   });
   it("promises completion within 30 days", () => {
     expect(DELETION_DAYS).toBe(30);
+  });
+  it("keeps private documents only for a legitimate reason", () => {
+    expect(canCompleteDeletion(true, undefined)).toBe(true);
+    expect(canCompleteDeletion(false, undefined)).toBe(false);
+    expect(canCompleteDeletion(false, "for my records")).toBe(false);
+    expect(canCompleteDeletion(false, "dispute")).toBe(true);
+  });
+  it("tells the client in the confirmation when documents were kept, and why", () => {
+    expect(deletionConfirmationEmail("27 December 2026", null).body).not.toContain("documents of your journey are kept");
+    expect(deletionConfirmationEmail("27 December 2026", "dispute").body).toContain("open dispute, claim or refund");
   });
 });

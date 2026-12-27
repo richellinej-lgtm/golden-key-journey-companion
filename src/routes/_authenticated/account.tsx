@@ -119,7 +119,7 @@ function AccountPage() {
         {!isAdmin && request?.status === "pending" && (
           <div className="mt-4">
             <p className="rounded-sm bg-champagne px-4 py-3 text-sm text-navy">
-              Deletion requested on {day(request.requested_at)}. Your concierge will complete it within {DELETION_DAYS} days. Until then your account stays open and you can withdraw the request.
+              Deletion requested on {day(request.requested_at)}. Your concierge will complete it within {DELETION_DAYS} days. Until then your account stays open and you can withdraw the request. When it is completed, we confirm it by email.
             </p>
             <Button variant="outline" className="mt-4" disabled={withdraw.isPending} onClick={() => withdraw.mutate()}>
               Withdraw my request

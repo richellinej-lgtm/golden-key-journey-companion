@@ -6,11 +6,12 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { completeAccountDeletion } from "@/lib/account-deletion.functions";
-import { DELETION_DAYS } from "@/lib/account-deletion";
+import { canCompleteDeletion, deletionConfirmationEmail, DELETION_DAYS, isKeepReason, KEEP_REASONS, type KeepReason } from "@/lib/account-deletion";
 import { AdminHeader } from "@/components/gk/AdminHeader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -54,14 +55,29 @@ function Deletions() {
   const [target, setTarget] = useState<{ id: string; name: string; mode: "complete" | "decline" } | null>(null);
   const [withDocs, setWithDocs] = useState(true);
   const [note, setNote] = useState("");
+  const [keepReason, setKeepReason] = useState<KeepReason | null>(null);
+  const [confirm, setConfirm] = useState<{ id: string; email: string; keptReason: KeepReason | null } | null>(null);
 
-  const done = () => { setTarget(null); setNote(""); setWithDocs(true); void qc.invalidateQueries({ queryKey: ["admin"] }); };
+  const done = () => { setTarget(null); setNote(""); setWithDocs(true); setKeepReason(null); void qc.invalidateQueries({ queryKey: ["admin"] }); };
 
   const run = useMutation({
-    mutationFn: (v: { requestId: string; deleteDocuments: boolean }) => complete({ data: v }),
-    onSuccess: (r) => { (r.ok ? toast.success : toast.error)(r.message); done(); },
+    mutationFn: (v: { requestId: string; deleteDocuments: boolean; keepReason?: KeepReason }) => complete({ data: v }),
+    onSuccess: (r, v) => {
+      (r.ok ? toast.success : toast.error)(r.message);
+      done();
+      if (r.ok && r.confirmEmail) setConfirm({ id: v.requestId, email: r.confirmEmail, keptReason: v.keepReason ?? null });
+    },
     onError: () => toast.error("The deletion could not be completed."),
   });
+  const markSent = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("account_deletion_requests").update({ confirmation_sent_at: new Date().toISOString() }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Confirmation recorded."); setConfirm(null); void qc.invalidateQueries({ queryKey: ["admin"] }); },
+    onError: () => toast.error("The confirmation could not be recorded."),
+  });
+  const mail = confirm ? deletionConfirmationEmail(format(new Date(), "d MMMM yyyy"), confirm.keptReason) : null;
   const decline = useMutation({
     mutationFn: async (v: { id: string; note: string }) => {
       const { error } = await supabase.from("account_deletion_requests").update({ status: "declined", admin_note: v.note.trim() || null }).eq("id", v.id);
@@ -75,7 +91,7 @@ function Deletions() {
     <div>
       <AdminHeader eyebrow="Accounts" title="Deletion requests" action={<Link to="/admin/clients" className="text-sm underline decoration-gold underline-offset-4">Back to clients</Link>} />
       <p className="mb-6 max-w-2xl text-sm text-muted-foreground">
-        Clients ask for deletion from their Account screen. Complete each request within {DELETION_DAYS} days. Completing removes the sign-in, profile, assignments and experience requests; invoices and verified payments are always kept.
+        Clients ask for deletion from their Account screen. Complete each request within {DELETION_DAYS} days. Completing removes the sign-in, profile, assignments and experience requests; invoices and verified payments are always kept. Private documents of a journey only that client was on are deleted unless you state a reason to keep them, and the client is sent a confirmation by email when the deletion is completed.
       </p>
       <ul className="space-y-3">
         {data.map((r) => {
@@ -99,6 +115,8 @@ function Deletions() {
                 {r.status === "completed" && (
                   <p className="mt-1 text-sm text-muted-foreground">
                     {r.outcome === "anonymised" ? "Invoices kept without contact details." : "Profile removed."} {r.login_removed_at ? "Sign-in removed." : "Sign-in not removed yet."}
+                    {isKeepReason(r.documents_kept_reason) ? ` Private documents kept: ${KEEP_REASONS[r.documents_kept_reason].toLowerCase()}.` : ""}
+                    {r.confirmation_sent_at ? ` Confirmation sent to the client ${day(r.confirmation_sent_at)}.` : " Confirmation to the client not recorded."}
                   </p>
                 )}
               </div>
@@ -110,7 +128,7 @@ function Deletions() {
                   </>
                 )}
                 {r.status === "completed" && !r.login_removed_at && (
-                  <Button size="sm" variant="outline" disabled={run.isPending} onClick={() => run.mutate({ requestId: r.id, deleteDocuments: false })}>Remove sign-in</Button>
+                  <Button size="sm" variant="outline" disabled={run.isPending} onClick={() => run.mutate({ requestId: r.id, deleteDocuments: false, ...(isKeepReason(r.documents_kept_reason) ? { keepReason: r.documents_kept_reason } : {}) })}>Remove sign-in</Button>
                 )}
               </div>
             </li>
@@ -129,9 +147,23 @@ function Deletions() {
               </DialogHeader>
               <div className="flex items-start gap-3">
                 <Checkbox id="with-docs" checked={withDocs} onCheckedChange={(v) => setWithDocs(v === true)} className="mt-0.5" />
-                <Label htmlFor="with-docs" className="text-sm font-normal leading-relaxed">Also delete the private documents of journeys only this client was on. Untick to keep them for your records.</Label>
+                <Label htmlFor="with-docs" className="text-sm font-normal leading-relaxed">Also delete the private documents of journeys only this client was on. Untick only when they must be kept for one of the reasons below.</Label>
               </div>
-              <Button disabled={run.isPending} className="w-full bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => run.mutate({ requestId: target.id, deleteDocuments: withDocs })}>
+              {!withDocs && (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">Reason for keeping the documents</p>
+                  <RadioGroup value={keepReason ?? ""} onValueChange={(v) => setKeepReason(isKeepReason(v) ? v : null)}>
+                    {Object.entries(KEEP_REASONS).map(([key, label]) => (
+                      <div key={key} className="flex items-center gap-3">
+                        <RadioGroupItem id={`keep-${key}`} value={key} />
+                        <Label htmlFor={`keep-${key}`} className="text-sm font-normal">{label}</Label>
+                      </div>
+                    ))}
+                  </RadioGroup>
+                  <p className="text-sm text-muted-foreground">The reason is recorded and named in the client's confirmation. Delete the documents once it no longer applies.</p>
+                </div>
+              )}
+              <Button disabled={run.isPending || !canCompleteDeletion(withDocs, keepReason)} className="w-full bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => run.mutate({ requestId: target.id, deleteDocuments: withDocs, ...(!withDocs && keepReason ? { keepReason } : {}) })}>
                 Delete this account permanently
               </Button>
             </>
@@ -147,6 +179,28 @@ function Deletions() {
                 <Textarea id="decline-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
               </div>
               <Button disabled={decline.isPending} className="w-full bg-navy text-ivory" onClick={() => decline.mutate({ id: target.id, note })}>Decline request</Button>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={confirm !== null} onOpenChange={(o) => { if (!o) setConfirm(null); }}>
+        <DialogContent>
+          {confirm && mail && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="font-serif text-2xl">Send the confirmation</DialogTitle>
+                <DialogDescription>
+                  The account is deleted. Confirm it to the client at <span className="break-all font-medium text-foreground">{confirm.email}</span>. This address is not stored: once you close this window it is no longer shown.
+                </DialogDescription>
+              </DialogHeader>
+              <a
+                href={`mailto:${confirm.email}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`}
+                className="block rounded-sm bg-navy px-4 py-2.5 text-center text-sm text-ivory hover:bg-navy-deep"
+              >
+                Open the confirmation email
+              </a>
+              <Button variant="outline" disabled={markSent.isPending} className="w-full" onClick={() => markSent.mutate(confirm.id)}>I have sent it</Button>
             </>
           )}
         </DialogContent>
