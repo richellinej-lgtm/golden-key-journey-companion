@@ -1,118 +1,87 @@
-# Golden Key Privé automated client emails: review and phased plan
+# Golden Key Privé branded emails: Phases 0 and 1 only
 
-This was a read-only review. Nothing was sent, changed, published or altered in DNS.
+Scope of this approval: attach the sending domain and prepare the branded sign-in emails. Phases 2, 3 and 4 are not started and need a separate approval. Nothing has been sent, changed or published so far.
 
-## Findings
+## Your decisions, recorded
 
-### How emails are sent today
-- Invitations: an administrator presses "Send invitation" on the Clients screen. The backend's built-in sign-in service sends its standard Invite email, and the link leads to the password page on goldenkeyjourney.com.
-- Password resets: requested from the sign-in page; the same built-in service sends its standard reset email.
-- Both go out from Lovable's default sender with unbranded default wording. No branded templates exist in the project.
-- Account deletion confirmations are written by hand: the administrator opens a prepared email in their own mailbox and ticks "I have sent it".
-- No other email is sent. Payments, access, itinerary changes and experience requests produce no email.
-- The delivery log shows no events in the last 14 days. I can't confirm whether default-sender emails are ever listed there.
+1. Sender domain goldenkeysxm.com, replies to support@goldenkeysxm.com.
+2. Payment confirmations go only to the authorised payer or invoice recipient. An invoice tied to one client goes to that client. A shared booking invoice has no recorded payer today, so it sends nothing automatically (Phase 2 will propose how the administrator names the recipient).
+3. Itinerary updates are sent only by an administrator button.
+4. Post-trip review requests use the official Golden Key Concierge Google Reviews link. I do not have that link; I will ask for it before Phase 3.
+5. Timed emails at 9:00 AM, America/Curacao.
+6. Original logo, navy, champagne gold and ivory, serif headings, one consistent presentation.
 
-### Email domain and provider
-- goldenkeysxm.com is already verified and active for sending in your workspace.
-- It is not yet attached to this project, so the project cannot send branded email today.
-- goldenkeyjourney.com (the portal address) is not set up for email.
-- No outside email provider (Resend, SendGrid, Mailgun account of your own, etc.) is configured. The provider would be Lovable's built-in email service.
-- Recommended sender: goldenkeysxm.com, with replies directed to support@goldenkeysxm.com. I could not see the exact sending address from here; it is shown in More → Emails once attached.
+## What the review found (unchanged)
 
-### Configuration and costs
-- Attaching the domain is one step you complete yourself in a setup window. As it is already verified, I expect no DNS change; if the window asks for one, we stop and review.
-- No new subscription. Your workspace is on Pro: 50,000 app emails a month are included (4 credits per further 1,000), with hourly limits of 100 app emails and 500 sign-in emails. With 16 clients this is far below the limits.
-- The timed emails (reminders, arrival, thank-you) need one background check that runs hourly. Each run uses a small amount of run credits and wakes the database. I have not measured the amount; Phase 3 reports it after the first days.
-- Delivery history is visible for 14 days on Pro (30 on Business).
+- Invitations and password resets are sent today by the backend's built-in sign-in service, from Lovable's default sender with default wording.
+- goldenkeysxm.com is verified and active for sending in your workspace but is not attached to this project.
+- No outside email provider is configured. No new subscription is needed on your Pro plan.
 
-### Things you should know before approving
-- Every app email carries a small unsubscribe line added by the email service, except essential ones (payment confirmation, deletion confirmation). It cannot be removed from reminders or thank-you emails. Unsubscribing never blocks sign-in or password emails.
-- The service is for client-specific service emails only. None of the nine may carry offers or promotions.
-- Journeys store an arrival date but no arrival time or time zone. "24 hours before" therefore means "the day before arrival", sent in the morning, Sint Maarten time.
-- Reservations have no "confirmed" state and no change history, so an itinerary update email cannot fire by itself without flooding clients on every edit.
-- The preview and the live site share one database, so a test in preview acts on real records. The plan includes a safety list for this.
-- The privacy policy currently names no email delivery service and says the concierge sends the deletion confirmation personally. Both need a wording update when the matching phase goes live.
-- 10 of 16 client records have no sign-in yet.
+## Phase 0 — Attach the sending domain (you, about two minutes)
 
-## How each email would be triggered
+1. After you approve this plan, I show a "Set up email domain" button in the chat.
+2. In the window, choose the existing goldenkeysxm.com entry rather than adding a new domain.
+3. Confirm. As the domain is already verified, I expect no DNS step.
+4. If the window shows any DNS record to add or change, do not continue: tell me what it shows and I will explain it first. I make no DNS change myself.
+5. I then check the status and report the exact sending address before going further.
 
-General rules for all nine:
-- Sent only by the server, never by the browser or the phone. The server re-reads the record, checks who is asking, and takes the recipient's address from the client record, never from the screen.
-- Each email carries a unique key built from the record it belongs to, so a retry or double click cannot send it twice.
-- Journey emails go only to travellers who can open that journey at that moment (same rule as the portal). Deactivated or revoked clients receive nothing.
+Attaching the domain by itself changes nothing about the emails clients receive.
 
-| Email | Trigger | Duplicate protection |
-|---|---|---|
-| 1a Invitation | Existing "Send invitation" button, restyled template | "Resend" stays a deliberate admin action |
-| 1b Welcome | Client finishes setting their password and is linked | Once per account |
-| 2 Payment confirmation | Admin records a verified payment | Once per payment record; voided records send nothing |
-| 3 Journey access activated | After a payment record, access grant or publication opens a journey | Once per traveller and journey opening |
-| 4 Itinerary update | New admin button "Notify travellers of itinerary update" with an optional note | One per press; button confirms before sending |
-| 5 Reminders | Hourly check: 7 days before and the day before arrival | Once per traveller, journey, reminder and arrival date |
-| 6 Arrival-day welcome | Same check, on the arrival date | Same |
-| 7 Thank-you and review | Same check, the day after the end date | Same |
-| 8 Request acknowledgement | Client submits an experience request | Once per request |
-| 9 Deletion confirmation | Admin completes a deletion | Once per deletion request; manual email stays as fallback |
+## Phase 1 — Branded sign-in emails
 
-## Monitoring
-- More → Emails shows each email, its outcome and failures, with a preview and "Send test" per template.
-- New admin screen "Email activity": recent sent, bounced, rejected and blocked emails by client, read live from the email service (14 days). No email content or new client data is stored in the database.
-- When a send fails at the moment of an admin action, the admin sees it on screen immediately.
+### Step 1a: Build and preview (not published)
+- One shared branded layout: logo header, navy band, ivory panel, champagne gold rule and button, serif headings, tagline "One Key. Endless Experiences.", footer with support@goldenkeysxm.com, WhatsApp +1 (721) 584-0828 and https://goldenkeyjourney.com. Single column for phones. The outer background stays white so every mail app displays it reliably.
+- Six templates, which the sign-in service requires as a set: Invitation, Password reset, Confirm sign-up, Sign-in link, Email change, Verification code. Only Invitation and Password reset are used by your portal today; the other four are styled the same so nothing unbranded can ever go out.
+- Sender name "Golden Key Privé", replies to support@goldenkeysxm.com.
+- I show you a phone-width and a desktop preview image of each of the six, with fictional names and links, and save them to Files.
+- You will also be able to see them under More → Emails.
 
-## Previewing and testing with fictional accounts
-- Every template has fictional sample data and can be previewed and test-sent from More → Emails.
-- A safety list: until you switch an email type on, it is delivered only to approved test addresses (the existing richellinej+test… and +review accounts). Real clients receive nothing.
-- Each phase ends with a full run using the TEST clients and journeys: record a test payment, open access, press the itinerary button, move a test journey's dates to fire the timed emails, then restore everything.
-- Checked in phone-width and desktop mail views.
+During this step, clients keep receiving the current emails exactly as today, because the new templates only take effect once published and switched on.
 
-## Android application
-- No Android update is required. All emails are sent by the server, and links open the web portal.
-- Requests made in the Android app are written straight to the database, so their acknowledgement is picked up by the hourly check (within the hour) rather than instantly. An instant version would need a small Android change later; optional.
-- ANDROID_HANDOFF.md would receive a short note only. No mobile app file changes.
+### Step 1b: Your review
+- You approve or correct the wording and design. Nothing is published before this.
 
-## Design
-- Logo header (original Golden Key Concierge logo), navy header band, ivory panel, champagne gold rules and buttons, serif headings, tagline "One Key. Endless Experiences.", footer with support@goldenkeysxm.com, WhatsApp +1 (721) 584-0828 and the portal link.
-- Single column, large tap targets, readable without images. Outer email background stays white for reliable display in all mail apps.
+### Step 1c: Publish and test (only after your approval of 1b)
+- Publish, then confirm the branded emails are switched on.
+- Send one invitation and one password reset to an approved fictional account only (the existing TEST or App Review records at richellinej+… addresses; you name which).
+- I check the delivery log, the link, the password page and sign-in, and report the results.
+- No invitation or reset is triggered for any existing client record.
 
-## Phased implementation
+One point to be clear about: sign-in emails cannot be limited to test accounts once switched on. From that moment any invitation an administrator sends, or reset a client requests, uses the branded version. I only ever trigger them for the fictional accounts.
 
-Phase 0 — Setup (you)
-- Attach goldenkeysxm.com to this project in the setup window. No DNS edits expected.
+## Safeguards you asked me to confirm
 
-Phase 1 — Foundation and sign-in emails
-- Shared branded layout; branded Invitation and Password reset (plus the other four standard sign-in emails, which must exist together).
-- Safety list and per-email on/off switch.
-- Sign-in rules, links and the invitation process itself are unchanged; only the look and wording of the emails change. This adds one server address that the sign-in service calls to fetch the branded email.
-- Preview, test with a fictional invitation, your approval, publish.
+Existing sign-in behaviour
+- The invitation button, reset request, links, password page, account linking and all sign-in rules stay as they are. Only the look and wording of the emails change.
 
-Phase 2 — Emails tied to an action
-- Welcome, payment confirmation, access activated, request acknowledgement, deletion confirmation, itinerary update button.
-- Email activity screen.
-- Privacy policy and deletion page wording prepared for approval.
+Duplicates
+- Phase 1 adds no new trigger. An invitation is sent only when an administrator presses the button; a reset only when someone requests one. The sign-in service's own hourly sending limit stays in place.
 
-Phase 3 — Timed emails
-- Hourly check for reminders, arrival-day and thank-you emails, and Android request acknowledgements.
-- Report of the running cost after the first days.
+Delivery failures
+- Each sign-in email appears under More → Emails with its outcome; rejected and bounced emails are listed there and I can read the same log.
+- The Clients screen already tells the administrator when an invitation could not be sent; that stays.
 
-Phase 4 — Go live
-- Switch each email type on for real clients one at a time, after your approval of each.
+Safe fallback
+- Branded sign-in emails can be switched off in one step. Clients then receive the default emails again, as today. This is the rollback if a test shows any problem.
+- What I can't confirm from here is how the service behaves if a branded email fails to build at the moment of sending. I will test that during 1c with a fictional account and report it before recommending anything further.
 
-## What is not touched
-- Sign-in rules, payment verification, the 50% deposit rule, journey access rules, existing client records and mobile app files.
-- No database tables or rules are planned. Payment and access records are only read.
+Testing limits
+- All test sends go to fictional accounts you approve. No historical payment, journey or request is used; Phase 1 does not read them.
 
-## Decisions needed from you
-1. Sender: goldenkeysxm.com with replies to support@goldenkeysxm.com (recommended), or set up goldenkeyjourney.com instead (needs DNS records).
-2. Shared booking invoices: send the payment confirmation to every active traveller on the journey (recommended), or only when the invoice belongs to one client.
-3. Itinerary updates by button (recommended) rather than on every edit.
-4. Review request: which link (Google, TripAdvisor, or reply by email)?
-5. Morning send time for timed emails: 9:00 Sint Maarten time proposed.
+## Not touched
+- Database tables, rules and client records; payment verification; the deposit rule; journey access; mobile app files; DNS.
+- The privacy policy stays as published. A short addition naming the email delivery service is prepared for your approval together with step 1c.
+
+## Not started (separate approval later)
+- Phase 2: welcome, payment confirmation, access activated, request acknowledgement, deletion confirmation, itinerary button, email activity screen, test-address safety list.
+- Phase 3: 9:00 AM America/Curacao reminders, arrival-day and thank-you emails.
+- Phase 4: switching each email on for real clients.
 
 ## Technical details
-- Auth emails: scaffolded managed auth templates and webhook route at /lovable/email/auth/webhook; templates in src/lib/email-templates. inviteUserByEmail and resetPasswordForEmail calls stay as they are.
-- App emails: scaffolded registry and server-only sendTemplateEmail helper; replyTo set to support; one fixed template per server function, no generic send endpoint.
-- New server functions (admin-checked via has_role where applicable) called after the existing browser writes: notify receipt, notify access, notify itinerary, welcome, request acknowledgement. They read through the caller's session so RLS and can_view_trip decide. completeAccountDeletion sends email 9 with essential: true and sets confirmation_sent_at.
-- Idempotency keys from record IDs (receipt ID, request ID, trip + client + milestone + date). To verify in Phase 1: how long the service remembers a key. If too short for "access activated", the fallback is one "notified at" timestamp on the traveller assignment, brought to you for approval first as a database change.
-- Timed emails: one hourly App Workflow under src/lib/workflows (24 runs a day; starts only after publishing) that sends at the chosen morning hour and sweeps unacknowledged requests. No cron job, queue or email table.
-- Email activity screen reads listEmailLogs server-side for admins.
-- Safety list and switches live in one code file; tests cover recipient selection, key building and the safety list.
+- Auth templates created with the managed scaffold: React Email files in src/lib/email-templates and the route /lovable/email/auth/webhook. No queue, cron job, email table or migration.
+- inviteUserByEmail and resetPasswordForEmail calls and their redirect addresses are left unchanged.
+- Sender name set through SITE_NAME; replyTo set in the handler options (@lovable.dev/email-js 0.3.1 or newer).
+- Logo served from the published site's /brand path; checked that it loads before use.
+- Preview images rendered locally from the templates with fictional data; no send involved.
+- Rollback: turn custom auth emails off for the project; the route and templates stay in place unused.
+- roadmap.md updated with these phases and the open Google Reviews link.
