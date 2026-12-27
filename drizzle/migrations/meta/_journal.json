@@ -71,6 +71,13 @@
       "when": 1798341126142,
       "tag": "0009_account_deletion_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798341487996,
+      "tag": "0010_account_deletion_clear_earlier_requests",
+      "breakpoints": true
     }
   ]
 }

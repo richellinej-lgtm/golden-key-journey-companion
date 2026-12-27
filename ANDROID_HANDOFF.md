@@ -132,3 +132,49 @@ No database structure changed; version 1.2 keeps working. What changed is the co
 - Requests are unchanged: insert `experience_id`, optional `trip_id`, `preferred_date`, `guests`, `notes`.
 
 Recommended for the next build (1.3), not required: group cards under collection headings, the "Price on request" label, and the note above. Check on a device that 1.2 does not crash or print "null" when `price_from` is null.
+
+## App store privacy and account deletion (27 Dec 2026) — needs app changes before store submission
+
+New in the database (additive; versions 1.1 and 1.2 keep working): table `account_deletion_requests`
+and the RPC `withdraw_my_deletion_request()`. Nothing else changed.
+
+Required in the next build (1.3):
+
+1. **Account screen** reachable from the main navigation, showing the signed-in name and email,
+   "Privacy policy" (opens `https://goldenkeyjourney.com/privacy` in the external browser),
+   "Delete my account" and "Sign out".
+2. **Delete my account.** Show what is deleted and what is kept (same wording as
+   `https://goldenkeyjourney.com/delete-account`), then ask the client to confirm with their password
+   (`signInWithPassword` with the signed-in email; on failure show "That password is not correct.").
+   Then insert one row: `supabase.from('account_deletion_requests').insert({ reason })` where `reason`
+   is optional free text (max 1000 characters). Send no other field: the database sets `user_id`,
+   `status` and the dates and ignores anything else. Show "Your deletion request has been received."
+   - HTTP 409 (code 23505) means a request is already pending: show the pending state instead.
+   - Never delete data or call `signOut`-and-forget from the app; an administrator completes the
+     deletion within 30 days.
+3. **Request status.** Read the latest own row:
+   `select id, status, requested_at, handled_at, admin_note from account_deletion_requests
+   where user_id = <own id> order by requested_at desc limit 1`.
+   - `pending`: show "Deletion requested on <date>. Your concierge will complete it within 30 days."
+     and a "Withdraw my request" button that calls the RPC `withdraw_my_deletion_request()` (no
+     arguments; returns true when a request was withdrawn).
+   - `declined`: show `admin_note` and allow a new request. `withdrawn` or no row: allow a request.
+4. **After completion** the sign-in no longer exists. When a token refresh or any request fails with
+   an authentication error, clear the stored session and all cached journey data and return to the
+   sign-in screen. Do not treat this as a crash.
+5. **Store listing fields.** Privacy policy URL `https://goldenkeyjourney.com/privacy`; account
+   deletion URL `https://goldenkeyjourney.com/delete-account`; privacy contact `support@goldenkeysxm.com`.
+6. **Component (SDK) list.** Provide the owner with every SDK in the build and what each collects
+   (Expo modules, crash reporting, analytics, push notifications, updates). The store data forms must
+   include them. If none collect data, confirm that in writing.
+7. **Permissions.** Request none the app does not use (no location, contacts, camera, microphone,
+   photo library, advertising ID) and remove unused ones from the manifest.
+8. **On-device storage.** Keep the session in the device's secure storage; never store signed links,
+   documents or payment data; clear caches on sign-out.
+9. **Logging.** No names, emails, document links or payment details in logs or crash reports.
+
+iPhone build in addition: if Google sign-in is offered, also offer Sign in with Apple (or offer email
+and password only); include Apple's privacy manifest; account deletion must be reachable inside the app.
+
+Test with a fictional account only: request, see pending, withdraw, request again; an administrator
+declines with a note (client sees it); an administrator completes it (app returns to sign-in).

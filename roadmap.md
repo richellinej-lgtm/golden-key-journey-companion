@@ -28,8 +28,10 @@
 - [ ] Optional: in-app image upload for experiences needs public file storage enabled in workspace Settings → Data
 
 ## App store privacy and account deletion (approved 27 Dec 2026)
-- [ ] Deletion request table and rules, rollback script in Files (account-deletion/)
-- [ ] Rewritten /privacy (contact support@goldenkeysxm.com) and public /delete-account
-- [ ] Client "Delete my account" entry, admin "Deletion requests" list with Complete deletion
-- [ ] Test with fictional TEST 3 only; update ANDROID_HANDOFF.md; do not publish
-- [ ] User: registered address of Golden Key Concierge LLC, retention period from accountant
+- [x] Review saved in Files (app-store-privacy/); deletion request table and rules live, rollback in Files (account-deletion/)
+- [x] Rewritten /privacy (contact support@goldenkeysxm.com), public /delete-account, client Account screen, admin Deletion requests list
+- [x] Tested with a temporary fictional account (13 rule checks, 10 screen checks); all records identical afterwards; ANDROID_HANDOFF.md updated
+- [ ] User: approve publishing the website (pages are not live yet)
+- [ ] User: registered address of Golden Key Concierge LLC, retention period from accountant, backup retention to confirm
+- [ ] Not built: confirmation emails for deletion requests (no email sending set up beyond sign-in emails)
+- [ ] Android 1.3 (outside this project): Account screen and deletion request per ANDROID_HANDOFF.md; SDK list for the store forms

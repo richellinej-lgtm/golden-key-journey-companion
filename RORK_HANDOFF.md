@@ -26,9 +26,10 @@ Images stored as `private:<path>` are rendered through signed URLs, never public
 ## Auth
 
 Email/password, Google and Lovable sign-in. Public signup is disabled — clients are
-invited by email. The first account ever created becomes administrator through the
-`handle_new_user` trigger. An invited client's auth user is matched to a prepared
-`clients` row by email.
+invited by email. No account becomes administrator automatically; administrators are
+granted in `user_roles`. An invited client's auth user is linked to a prepared `clients`
+row by email only after the email is verified and the invitation came from a current
+administrator. See `ANDROID_HANDOFF.md` for the current backend contract.
 
 ## Rules that must not change
 
