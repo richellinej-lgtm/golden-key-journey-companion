@@ -119,3 +119,16 @@ No database change. Default Golden Key Concierge WhatsApp Business number: `1721
   that opens `https://wa.me/17215840828` in the external browser or WhatsApp. `my_locked_trips()`
   does not return a concierge number; use this default there.
 - The button is contact only; it must not change access, payments or the locked state.
+
+## Signature Collections catalogue (27 Dec 2026)
+
+No database structure changed; version 1.2 keeps working. What changed is the content of `experiences`:
+- 24 new rows, one per service, grouped by `category`, which now holds the collection name: "The Celebration Collection", "The Signature Arrival Collection", "The Island Collection", "The Worldwide Collection", "The Voyage Collection" (display in this order, rows inside a collection by `created_at`).
+- `price_from` is `null` on all of them. Show "Price on request" whenever `price_from` is null or 0; never show "From $0". Administrators may set a price later.
+- `image_url` is an absolute https link (goldenkeyjourney.com/__l5e/assets-v1/...), 1200x900 JPEG. Load it as a plain image; it is not a `private:` path.
+- The five earlier sample rows have `active = false` and stay in the table for request history. Keep querying `active = true` only.
+- New rows are `active = false` until the owner approves them, so an empty catalogue is expected for now: show a friendly empty state with the WhatsApp button (https://wa.me/17215840828).
+- Show this note on the catalogue and on the request form: "Availability and pricing are confirmed personally by your concierge. A request is not a booking until your concierge confirms it."
+- Requests are unchanged: insert `experience_id`, optional `trip_id`, `preferred_date`, `guests`, `notes`.
+
+Recommended for the next build (1.3), not required: group cards under collection headings, the "Price on request" label, and the note above. Check on a device that 1.2 does not crash or print "null" when `price_from` is null.

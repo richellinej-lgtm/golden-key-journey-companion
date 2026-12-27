@@ -4,7 +4,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { experiencesQuery, myTripsQuery } from "@/lib/trip-queries";
-import { fmtMoney, isPastTrip, type Experience } from "@/lib/trip-utils";
+import { MessageCircle } from "lucide-react";
+import { CONCIERGE_WHATSAPP_LINK, isPastTrip, type Experience } from "@/lib/trip-utils";
+import { CONFIRMATION_NOTE, priceLabel } from "@/lib/collections";
+import { CatalogueView } from "@/components/gk/CatalogueView";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,10 +17,10 @@ import { Textarea } from "@/components/ui/textarea";
 export const Route = createFileRoute("/_authenticated/experiences")({
   head: () => ({
     meta: [
-      { title: "Curated experiences — Golden Key Privé" },
-      { name: "description", content: "Request additional curated experiences for your journey." },
-      { property: "og:title", content: "Curated experiences — Golden Key Privé" },
-      { property: "og:description", content: "Curated experiences." },
+      { title: "Signature Collections — Golden Key Privé" },
+      { name: "description", content: "Request experiences from Golden Key Concierge's five Signature Collections." },
+      { property: "og:title", content: "Signature Collections — Golden Key Privé" },
+      { property: "og:description", content: "Request an experience; your concierge confirms availability and pricing." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -29,27 +32,23 @@ export const Route = createFileRoute("/_authenticated/experiences")({
 function Experiences() {
   const { data: exps } = useSuspenseQuery(experiencesQuery);
   const [sel, setSel] = useState<Experience | null>(null);
+  const visible = exps.filter((e) => e.active);
   return (
     <div className="mx-auto max-w-6xl px-5 py-12 md:px-8">
-      <p className="eyebrow text-gold">Curated for you</p>
-      <h1 className="mt-2 text-4xl md:text-5xl">Additional experiences</h1>
-      <p className="mt-3 max-w-xl text-muted-foreground">Request any experience below and your concierge will confirm availability and pricing.</p>
-      <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {exps.filter((e) => e.active).map((e) => (
-          <article key={e.id} className="flex flex-col overflow-hidden rounded-sm bg-card shadow-elegant">
-            {e.image_url && <img src={e.image_url} alt={e.title} loading="lazy" className="aspect-[4/3] w-full object-cover" />}
-            <div className="flex flex-1 flex-col p-5">
-              <p className="eyebrow text-[0.6rem] text-gold">{e.destination} · {e.category}</p>
-              <h3 className="mt-1 text-2xl leading-snug">{e.title}</h3>
-              <p className="mt-2 flex-1 text-sm text-muted-foreground">{e.description}</p>
-              <div className="mt-4 flex items-center justify-between">
-                {e.price_from != null && <span className="text-sm">From {fmtMoney(Number(e.price_from), e.currency)}</span>}
-                <Button size="sm" onClick={() => setSel(e)} className="bg-navy text-ivory hover:bg-navy-deep">Request</Button>
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
+      <p className="eyebrow text-gold">Golden Key Concierge</p>
+      <h1 className="mt-2 text-4xl md:text-5xl">Signature Collections</h1>
+      <p className="mt-3 max-w-xl text-muted-foreground">Choose anything you would like arranged and send a request. Your concierge will reply personally.</p>
+      {visible.length > 0 ? (
+        <div className="mt-8"><CatalogueView experiences={visible} onRequest={setSel} /></div>
+      ) : (
+        <div className="mt-10 max-w-xl rounded-sm border border-border bg-card p-6">
+          <h2 className="text-2xl">Our Signature Collections are being prepared.</h2>
+          <p className="mt-2 text-sm text-muted-foreground">In the meantime, your concierge can arrange anything you have in mind.</p>
+          <a href={CONCIERGE_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-sm bg-navy px-5 py-3 text-sm text-ivory hover:bg-navy-deep">
+            <MessageCircle className="size-4" /> WhatsApp Golden Key Concierge
+          </a>
+        </div>
+      )}
       <RequestDialog exp={sel} onClose={() => setSel(null)} />
     </div>
   );
@@ -70,7 +69,7 @@ function RequestDialog({ exp, onClose }: { exp: Experience | null; onClose: () =
       });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Request sent. Your concierge will be in touch shortly."); onClose(); setNotes(""); },
+    onSuccess: () => { toast.success("Request sent. Your concierge will confirm availability and pricing."); onClose(); setNotes(""); },
     onError: () => toast.error("The request could not be sent. Please try again."),
   });
   return (
@@ -78,6 +77,7 @@ function RequestDialog({ exp, onClose }: { exp: Experience | null; onClose: () =
       <DialogContent>
         <DialogHeader><DialogTitle className="font-serif text-2xl">{exp?.title}</DialogTitle></DialogHeader>
         <div className="space-y-4">
+          {exp && <p className="text-sm text-navy">{exp.category} · {priceLabel(exp.price_from, exp.currency)}</p>}
           {upcoming.length > 0 && (
             <div className="space-y-1.5">
               <Label htmlFor="trip">For which journey?</Label>
@@ -92,6 +92,7 @@ function RequestDialog({ exp, onClose }: { exp: Experience | null; onClose: () =
             <div className="space-y-1.5"><Label htmlFor="guests">Guests</Label><Input id="guests" type="number" min={1} value={guests} onChange={(e) => setGuests(Number(e.target.value))} /></div>
           </div>
           <div className="space-y-1.5"><Label htmlFor="notes">Notes for your concierge</Label><Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
+          <p className="text-xs text-muted-foreground">{CONFIRMATION_NOTE}</p>
           <Button onClick={() => m.mutate()} disabled={m.isPending} className="w-full bg-gold-gradient text-navy-deep">Send request</Button>
         </div>
       </DialogContent>
