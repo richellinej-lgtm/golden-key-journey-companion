@@ -66,7 +66,13 @@ export function groupByDay(items: Item[]) {
   return [...map.entries()];
 }
 
+/** Golden Key Concierge WhatsApp Business number, used when a journey has no dedicated concierge number. */
+export const DEFAULT_CONCIERGE_WHATSAPP = "17215840828";
+/** General concierge contact, shown to clients whether or not a journey is open to them yet. */
+export const CONCIERGE_WHATSAPP_LINK = `https://wa.me/${DEFAULT_CONCIERGE_WHATSAPP}`;
+
+/** A journey's dedicated concierge number wins; a blank one falls back to the default. */
 export function whatsappLink(number: string | null, text: string) {
-  const n = (number ?? "").replace(/\D/g, "");
-  return n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : null;
+  const n = (number ?? "").replace(/\D/g, "") || DEFAULT_CONCIERGE_WHATSAPP;
+  return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
 }

@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Lock, MessageCircle } from "lucide-react";
 import { meQuery } from "@/lib/session";
 import { lockedTripsQuery, myTripsQuery } from "@/lib/trip-queries";
-import { daysUntil, fmtMoney, fmtRange, isPastTrip, whatsappLink, type Trip } from "@/lib/trip-utils";
+import { CONCIERGE_WHATSAPP_LINK, daysUntil, fmtMoney, fmtRange, isPastTrip, whatsappLink, type Trip } from "@/lib/trip-utils";
 
 export const Route = createFileRoute("/_authenticated/trips/")({
   head: () => ({
@@ -36,6 +36,7 @@ function TripsHome() {
           <p className="eyebrow text-gold">Welcome, {firstName}</p>
           <h1 className="mt-3 text-4xl md:text-5xl">Your next journey is being prepared.</h1>
           <p className="mx-auto mt-3 max-w-md text-ivory/70">When your concierge publishes an itinerary, it will appear here.</p>
+          {locked.length === 0 && <a href={CONCIERGE_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex items-center gap-2 rounded-sm border border-ivory/40 px-5 py-3 text-sm"><MessageCircle className="size-4" />WhatsApp Golden Key Concierge</a>}
         </section>
       )}
       <div className="mx-auto max-w-6xl space-y-14 px-5 py-14 md:px-8">
@@ -43,6 +44,7 @@ function TripsHome() {
           <section>
             <h2 className="text-3xl">Awaiting your deposit</h2>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Your itinerary, bookings and documents open once your concierge has confirmed a 50% deposit or full payment.</p>
+            <a href={CONCIERGE_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-sm border border-navy/30 px-4 py-2.5 text-sm hover:border-gold"><MessageCircle className="size-4" />WhatsApp Golden Key Concierge</a>
             <div className="mt-6 grid gap-6 sm:grid-cols-2">
               {locked.map((t) => (
                 <div key={t.trip_id} className="rounded-sm border border-gold/50 bg-card p-5 shadow-elegant">

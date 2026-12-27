@@ -108,3 +108,14 @@ journeys are no longer returned, and no change events arrive for them.
 - Version 1.1 still opens and shows the right journeys, but may not lock a revoked journey
   until the app returns to the foreground; clients should update to 1.2.
 - `trip_clients.synced_at` is still written for now; do not rely on it.
+
+## Concierge WhatsApp contact (27 Dec 2026) — needs a small app change
+
+No database change. Default Golden Key Concierge WhatsApp Business number: `17215840828`.
+
+- Open journeys: keep using `trips.concierge_whatsapp` (every journey has a value). If it is
+  empty, fall back to `17215840828`.
+- Locked journeys and the empty journeys screen: show a "WhatsApp Golden Key Concierge" button
+  that opens `https://wa.me/17215840828` in the external browser or WhatsApp. `my_locked_trips()`
+  does not return a concierge number; use this default there.
+- The button is contact only; it must not change access, payments or the locked state.

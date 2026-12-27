@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Copy, Plus, LayoutTemplate } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { duplicateTrip } from "@/lib/admin-actions";
-import { fmtRange, type Trip } from "@/lib/trip-utils";
+import { DEFAULT_CONCIERGE_WHATSAPP, fmtRange, type Trip } from "@/lib/trip-utils";
 import { AdminHeader } from "@/components/gk/AdminHeader";
 import { PrivateImage } from "@/components/gk/PrivateImage";
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,7 @@ function TripsAdmin() {
   const navigate = useNavigate();
   const create = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.from("trips").insert({ title: "New journey", destination: "Sint Maarten", concierge_whatsapp: "17215840828" }).select().single();
+      const { data, error } = await supabase.from("trips").insert({ title: "New journey", destination: "Sint Maarten", concierge_whatsapp: DEFAULT_CONCIERGE_WHATSAPP }).select().single();
       if (error) throw error;
       return data;
     },
