@@ -39,3 +39,11 @@
 - [ ] Android 1.4 (outside this project): Account screen and deletion request per ANDROID_HANDOFF.md; SDK list for the store forms
 - [x] Store reviewer account: fictional client "Golden Key Privé — App Review" (richellinej+review@gmail.com), journey "The Golden Escape — Review Experience" with administrator-granted access and no invoices; invitation sent 27 Dec 2026. Keep both when the TEST clients are removed
 - [ ] User: open the reviewer invitation, set the password, enter the sign-in in the Play and App Store consoles
+
+## Branded client emails (plan approved 27 Dec 2026, .lovable/plan/; Phases 0 and 1 only)
+- [ ] Phase 0 (user): attach the verified goldenkeysxm.com sender to this project in the email setup window; stop if any DNS record is requested
+- [ ] Phase 1a: six branded sign-in email templates (invitation, password reset and the four others), replies to support@goldenkeysxm.com, preview images of each; not published
+- [ ] Phase 1b (user): review and approve templates
+- [ ] Phase 1c: after approval, publish, test invitation and reset with an approved fictional account only, report failure and fallback behaviour; privacy policy addition naming the email delivery service
+- [ ] Not started, separate approval: Phase 2 action emails, Phase 3 timed emails, Phase 4 go-live
+- [ ] User: exact Golden Key Concierge Google Reviews link (needed before Phase 3)
