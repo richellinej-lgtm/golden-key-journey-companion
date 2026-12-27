@@ -34,4 +34,4 @@
 - [ ] User: approve publishing the website (pages are not live yet)
 - [ ] User: registered address of Golden Key Concierge LLC, retention period from accountant, backup retention to confirm
 - [ ] Not built: confirmation emails for deletion requests (no email sending set up beyond sign-in emails)
-- [ ] Android 1.3 (outside this project): Account screen and deletion request per ANDROID_HANDOFF.md; SDK list for the store forms
+- [ ] Android 1.4 (outside this project): Account screen and deletion request per ANDROID_HANDOFF.md; SDK list for the store forms

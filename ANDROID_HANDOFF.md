@@ -133,48 +133,96 @@ No database structure changed; version 1.2 keeps working. What changed is the co
 
 Recommended for the next build (1.3), not required: group cards under collection headings, the "Price on request" label, and the note above. Check on a device that 1.2 does not crash or print "null" when `price_from` is null.
 
-## App store privacy and account deletion (27 Dec 2026) — needs app changes before store submission
+## App store privacy and account deletion — required for version 1.4
 
-New in the database (additive; versions 1.1 and 1.2 keep working): table `account_deletion_requests`
-and the RPC `withdraw_my_deletion_request()`. Nothing else changed.
+Status on 27 Dec 2026: the database part is live (additive; versions 1.1 to 1.3 keep working without
+a rebuild). The two website pages are built and tested in preview but **not published yet**: until the
+owner publishes, `https://goldenkeyjourney.com/delete-account` returns "not found" and
+`https://goldenkeyjourney.com/privacy` shows the previous policy. Do not submit a store listing
+before the owner confirms both pages are live.
 
-Required in the next build (1.3):
+Fixed values for the app and the store listings:
 
-1. **Account screen** reachable from the main navigation, showing the signed-in name and email,
-   "Privacy policy" (opens `https://goldenkeyjourney.com/privacy` in the external browser),
-   "Delete my account" and "Sign out".
-2. **Delete my account.** Show what is deleted and what is kept (same wording as
-   `https://goldenkeyjourney.com/delete-account`), then ask the client to confirm with their password
-   (`signInWithPassword` with the signed-in email; on failure show "That password is not correct.").
-   Then insert one row: `supabase.from('account_deletion_requests').insert({ reason })` where `reason`
-   is optional free text (max 1000 characters). Send no other field: the database sets `user_id`,
-   `status` and the dates and ignores anything else. Show "Your deletion request has been received."
-   - HTTP 409 (code 23505) means a request is already pending: show the pending state instead.
-   - Never delete data or call `signOut`-and-forget from the app; an administrator completes the
-     deletion within 30 days.
-3. **Request status.** Read the latest own row:
+| What | Value |
+| --- | --- |
+| Privacy policy URL | `https://goldenkeyjourney.com/privacy` |
+| Account deletion URL (Google Play "Delete account URL") | `https://goldenkeyjourney.com/delete-account` |
+| Privacy contact | `support@goldenkeysxm.com` |
+| Legal entity | Golden Key Concierge LLC, 30 N Gould St, Ste R, Sheridan WY 82801, United States |
+| Completion time shown to clients | within 30 days |
+
+### Backend contract (nothing to create; do not change it)
+
+- Table `account_deletion_requests`. A client reads only their own rows and may insert; a client
+  cannot update or delete a row. Readable columns the app needs: `id`, `status`
+  (`pending`, `withdrawn`, `declined`, `completed`), `requested_at`, `handled_at`, `admin_note`.
+- Insert: `supabase.from('account_deletion_requests').insert({ reason })`, `reason` optional free text,
+  at most 1000 characters. Send no other field: the database sets `user_id`, `status` and the dates
+  itself and discards anything else that is sent.
+- One pending request per account: a second insert answers HTTP 409 (Postgres code `23505`).
+- Withdraw: RPC `withdraw_my_deletion_request()` with no arguments; returns `true` when a pending
+  request was withdrawn, `false` when there was none.
+- Completing or declining is administrator-only and happens on the website. The app must never call
+  `complete_account_deletion`, never delete rows, files or the login itself, and needs no
+  privileged key. Administrator accounts cannot file a request (the insert is refused).
+
+### Required app changes in 1.4
+
+1. **Account screen** in the main navigation: signed-in name and email, "Privacy policy" (opens the
+   privacy URL in the external browser), "Delete my account", "Sign out". Account deletion must be
+   reachable inside the app in at most two taps from the main navigation, without leaving the app.
+2. **Delete my account.** Show what is deleted and what is kept, with the same wording as the public
+   deletion page (copy it from the live page once published; do not paraphrase the retention line
+   "for as long as accounting and tax law require", it is pending the accountant's confirmation and
+   will be updated on the website only). State that nothing is deleted straight away and that the
+   concierge completes the request within 30 days.
+3. **Confirm identity** before sending: `signInWithPassword` with the signed-in email and the typed
+   password. On failure show "That password is not correct." and send nothing. Clients who only ever
+   used Google have no password: show "Signed in with Google and never set a password? Use Forgot
+   password on the sign-in screen first, or contact your concierge." Do not replace this step with a
+   simple "Are you sure?".
+4. **Send and confirm.** Insert the row as above, then show "Your deletion request has been
+   received." On 409 show the pending state instead of an error. On any other failure show "Your
+   request could not be recorded. Please try again or contact your concierge."
+5. **Request status** on the Account screen, read on open and when the app returns to the foreground:
    `select id, status, requested_at, handled_at, admin_note from account_deletion_requests
    where user_id = <own id> order by requested_at desc limit 1`.
-   - `pending`: show "Deletion requested on <date>. Your concierge will complete it within 30 days."
-     and a "Withdraw my request" button that calls the RPC `withdraw_my_deletion_request()` (no
-     arguments; returns true when a request was withdrawn).
-   - `declined`: show `admin_note` and allow a new request. `withdrawn` or no row: allow a request.
-4. **After completion** the sign-in no longer exists. When a token refresh or any request fails with
-   an authentication error, clear the stored session and all cached journey data and return to the
-   sign-in screen. Do not treat this as a crash.
-5. **Store listing fields.** Privacy policy URL `https://goldenkeyjourney.com/privacy`; account
-   deletion URL `https://goldenkeyjourney.com/delete-account`; privacy contact `support@goldenkeysxm.com`.
-6. **Component (SDK) list.** Provide the owner with every SDK in the build and what each collects
-   (Expo modules, crash reporting, analytics, push notifications, updates). The store data forms must
-   include them. If none collect data, confirm that in writing.
-7. **Permissions.** Request none the app does not use (no location, contacts, camera, microphone,
+   - `pending`: "Deletion requested on <date>. Your concierge will complete it within 30 days. Until
+     then your account stays open and you can withdraw the request." plus "Withdraw my request"
+     (calls the RPC; on `true` show "Your deletion request has been withdrawn.").
+   - `declined`: "Your request of <date> was not completed: <admin_note>. You can ask again or
+     contact your concierge." and allow a new request.
+   - `withdrawn` or no row: allow a request.
+6. **After completion** the login no longer exists and no `completed` row is readable. When a token
+   refresh or any request fails with an authentication error, clear the stored session and every
+   cached journey, document link and payment detail, and return to the sign-in screen with no crash
+   and no retry loop.
+7. **Signed-out route.** The sign-in screen links to the privacy URL and to the account deletion URL
+   (external browser), so a person who cannot sign in can still ask.
+8. **Component (SDK) list.** Give the owner every SDK in the 1.4 build and what each collects and
+   sends (Expo modules, crash reporting, analytics, push notifications, over-the-air updates). The
+   store data forms must include them. If none collect data, confirm that in writing.
+9. **Permissions.** Request none the app does not use (no location, contacts, camera, microphone,
    photo library, advertising ID) and remove unused ones from the manifest.
-8. **On-device storage.** Keep the session in the device's secure storage; never store signed links,
-   documents or payment data; clear caches on sign-out.
-9. **Logging.** No names, emails, document links or payment details in logs or crash reports.
+10. **On-device storage.** Session only, in the device's secure storage; never store signed links,
+    documents or payment data; clear caches on sign-out.
+11. **Logging.** No names, emails, document links, payment details or deletion reasons in logs or
+    crash reports.
 
 iPhone build in addition: if Google sign-in is offered, also offer Sign in with Apple (or offer email
-and password only); include Apple's privacy manifest; account deletion must be reachable inside the app.
+and password only); include Apple's privacy manifest; in-app account deletion (items 1 to 5) is
+mandatory for App Store review.
 
-Test with a fictional account only: request, see pending, withdraw, request again; an administrator
-declines with a note (client sees it); an administrator completes it (app returns to sign-in).
+### Acceptance test for 1.4 (fictional account only, never a real client)
+
+Use a TEST account whose password is known. Never ask an administrator to complete the deletion of
+a real client as a test.
+
+1. Wrong password: refused, no request recorded.
+2. Correct password: confirmation shown, Account screen shows the pending state after reopening the app.
+3. Second request while one is pending: pending state shown, no error, no second row.
+4. Withdraw: confirmation shown, "Delete my account" is offered again.
+5. Request again; an administrator declines with a note on the website: the note appears in the app.
+6. Request again; an administrator completes it on the website: the app returns to the sign-in screen
+   on next use, cached data is gone, signing in again is refused.
+7. Versions 1.1 to 1.3 on another device still open and show journeys throughout.
