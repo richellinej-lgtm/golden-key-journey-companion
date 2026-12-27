@@ -14,6 +14,20 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_deletion_requests: {
+        Row: {
+          id: string
+          user_id: string
+          status: Database["public"]["Enums"]["deletion_status"]
+          reason: string | null
+          requested_at: string
+          handled_at: string | null
+          admin_note: string | null
+        }
+        Insert: { reason?: string | null }
+        Update: Record<PropertyKey, never>
+        Relationships: []
+      }
       client_sync: {
         Row: {
           bumped_at: string
@@ -492,6 +506,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      withdraw_my_deletion_request: { Args: Record<PropertyKey, never>; Returns: boolean }
       applicable_payments: {
         Args: { _client_id: string; _trip_id: string }
         Returns: {
@@ -543,6 +558,7 @@ export type Database = {
       }
     }
     Enums: {
+      deletion_status: "pending" | "withdrawn" | "declined" | "completed"
       app_role: "admin" | "client"
       item_category:
         | "flight"

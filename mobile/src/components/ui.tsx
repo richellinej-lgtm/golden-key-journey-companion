@@ -19,7 +19,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { usePortal } from "../lib/portal";
-import { signedFile } from "../lib/backend";
+import { privateImage } from "../lib/backend";
 import { isExternalHttpsLink } from "../lib/payment-access";
 import { isSyncTestOnly } from "../lib/security-policy";
 export const C = {
@@ -63,7 +63,7 @@ export function usePhoto(url: string | null | undefined) {
       const g = ++generation;
       if (timer) clearTimeout(timer);
       try {
-        const uri = await signedFile(path, "image");
+        const uri = await privateImage(path);
         if (!active || g !== generation) return;
         setRemote({ path, uri });
         setFailed(false);

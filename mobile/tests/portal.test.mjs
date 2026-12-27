@@ -77,3 +77,28 @@ test('default concierge is available, dedicated international numbers remain sup
   assert.equal(conciergeLink(''), 'https://wa.me/17215840828');
   assert.equal(conciergeLink('https://untrusted.invalid'), 'https://wa.me/17215840828');
 });
+
+import { canRequestDeletion, isDuplicateDeletion, isAuthenticatedApiFailure, KEPT_ITEMS, DELETION_URL } from '../src/lib/account-deletion.ts';
+test('pending and completed deletion requests cannot be resubmitted', ()=>{
+  assert.equal(canRequestDeletion(null),true);
+  assert.equal(canRequestDeletion('withdrawn'),true);
+  assert.equal(canRequestDeletion('declined'),true);
+  assert.equal(canRequestDeletion('pending'),false);
+  assert.equal(canRequestDeletion('completed'),false);
+});
+test('duplicate request is treated as pending, not a generic refusal', ()=>{
+  assert.equal(isDuplicateDeletion('23505',400),true);
+  assert.equal(isDuplicateDeletion(undefined,409),true);
+  assert.equal(isDuplicateDeletion('42501',403),false);
+});
+test('auth failure only clears a current authenticated API session, not an incorrect password or denied resource', ()=>{
+  assert.equal(isAuthenticatedApiFailure('/rest/v1/account_deletion_requests',401,'session-jwt'),true);
+  assert.equal(isAuthenticatedApiFailure('/storage/v1/object/sign/trip-files',401,'session-jwt'),true);
+  assert.equal(isAuthenticatedApiFailure('/auth/v1/token',401,'session-jwt'),false);
+  assert.equal(isAuthenticatedApiFailure('/rest/v1/trips',403,'session-jwt'),false);
+  assert.equal(isAuthenticatedApiFailure('/rest/v1/trips',401,null),false);
+});
+test('policy links and accounting wording match the handover', ()=>{
+  assert.equal(DELETION_URL,'https://goldenkeyjourney.com/delete-account');
+  assert.ok(KEPT_ITEMS.some(item=>item.includes('for as long as accounting and tax law require')));
+});

@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Redirect } from "expo-router";
 import { usePortal } from "../lib/portal";
 import { allowDemo, configured } from "../lib/backend";
+import { PRIVACY_URL, DELETION_URL } from "../lib/account-deletion";
 import {
   Brand,
   Body,
@@ -127,6 +128,8 @@ export default function SignIn() {
             {!configured && !allowDemo && (
               <Body>Live access has not been configured for this build.</Body>
             )}
+            <Button title="Privacy policy" outline onPress={() => void openHttps(PRIVACY_URL).catch(() => setError("Unable to open the website."))} />
+            <Button title="Account deletion" outline onPress={() => void openHttps(DELETION_URL).catch(() => setError("Unable to open the website."))} />
             <Body style={{ fontSize: 12 }}>
               Golden Key Privé is available by personal invitation only.
             </Body>

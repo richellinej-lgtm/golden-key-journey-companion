@@ -5,6 +5,7 @@ import { AppState, Platform } from "react-native";
 import type { Database } from "./database.types";
 import type { Journey, Portal } from "./model";
 import { applicablePayments } from "./model";
+import { isAuthenticatedApiFailure, type DeletionRequest } from "./account-deletion";
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? "";
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ?? "";
 // Never accept an elevated key. A legacy anon JWT is permitted only if its public role is anon.
@@ -76,10 +77,21 @@ const secureStorage = {
     }
   },
 };
+// Match Supabase's existing default storage key; do not strand version 1.3 sessions.
+const authStorageKey = configured ? `sb-${new URL(url).hostname.split(".")[0]}-auth-token` : "";
+const authRejected = new Set<(token: string) => void>();
+export function onAuthRejected(listener: (token: string) => void) {
+  authRejected.add(listener);
+  return () => { authRejected.delete(listener); };
+}
+export async function removeSavedSession() {
+  if (authStorageKey) await secureStorage.removeItem(authStorageKey);
+}
 export const backend: SupabaseClient<Database> | null = configured
   ? createClient<Database>(url, key, {
       auth: {
         storage: secureStorage,
+        storageKey: authStorageKey,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: false,
@@ -93,7 +105,15 @@ export const backend: SupabaseClient<Database> | null = configured
           if (key.startsWith("sb_publishable_") && headers.get("Authorization") === `Bearer ${key}`)
             headers.delete("Authorization");
           headers.set("apikey", key);
-          return fetch(input, { ...init, headers });
+          const bearer = headers.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1] ?? null;
+          return fetch(input, { ...init, headers }).then((response) => {
+            const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url).pathname;
+            if (bearer && bearer !== key && isAuthenticatedApiFailure(path, response.status, bearer)) {
+              // Notify without awaiting auth methods inside a Supabase request.
+              for (const listener of authRejected) setTimeout(() => listener(bearer), 0);
+            }
+            return response;
+          });
         },
       },
     })
@@ -115,6 +135,14 @@ export function manageRefresh() {
 const failure = (error: unknown) => {
   if (error) throw new Error("We could not load your private portal. Please try again.");
 };
+export async function readDeletionRequest(userId: string): Promise<DeletionRequest | null> {
+  if (!backend) throw new Error("Backend is not configured.");
+  const result = await backend.from("account_deletion_requests")
+    .select("id,status,requested_at,handled_at,admin_note")
+    .eq("user_id", userId).order("requested_at", { ascending: false }).limit(1).maybeSingle();
+  if (result.error) throw new Error("Unable to check your deletion request. Please try again.");
+  return result.data;
+}
 export async function loadPortal(userId: string): Promise<Portal> {
   if (!backend) throw new Error("Backend is not configured.");
   const client = backend;
@@ -182,4 +210,21 @@ export async function signedFile(path: string, kind: "image" | "document") {
   const { data, error } = await backend.storage.from("trip-files").createSignedUrl(path, kind === "image" ? 300 : 60);
   if (error || !data?.signedUrl) throw new Error("That private file is currently unavailable.");
   return data.signedUrl;
+}
+
+// Do not give the native image loader a private, signed network URL. Fetch into
+// memory with no-store and render an in-memory data URI; no app file is written.
+export async function privateImage(path: string): Promise<string> {
+  const link = await signedFile(path, "image");
+  const response = await fetch(link, { cache: "no-store", headers: { "Cache-Control": "no-store" } });
+  if (!response.ok) throw new Error("That private image is unavailable.");
+  const type = response.headers.get("content-type")?.split(";")[0]?.toLowerCase();
+  const suffix = path.split(".").pop()?.toLowerCase();
+  const fallback = suffix === "png" ? "image/png" : suffix === "webp" ? "image/webp" : suffix === "gif" ? "image/gif" : "image/jpeg";
+  const mime = type && /^image\/(jpeg|png|webp|gif|heic|heif|avif)$/.test(type) ? type : fallback;
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (!bytes.length || bytes.length > 20 * 1024 * 1024) throw new Error("That private image is unavailable.");
+  const chunks: string[] = [];
+  for (let i = 0; i < bytes.length; i += 8192) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
+  return `data:${mime};base64,${btoa(chunks.join(""))}`;
 }

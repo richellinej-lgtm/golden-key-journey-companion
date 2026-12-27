@@ -43,8 +43,12 @@ export default function Journey() {
       show("Sample document — the live app will open a secure, short-lived link.");
       return;
     }
+    const uid = p.session?.user.id;
+    if (!uid) return;
     try {
-      await openHttps(await signedFile(path, "document"));
+      const link = await signedFile(path, "document");
+      // A sign-out or completed deletion can occur while the request is in flight.
+      if (p.isCurrentUser(uid)) await openHttps(link);
     } catch {
       show("Unable to open this private document. Please contact your concierge.");
     }
