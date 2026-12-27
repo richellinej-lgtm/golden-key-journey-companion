@@ -1,0 +1,84 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { PublicPage } from "@/components/gk/PublicPage";
+import { DELETED_ITEMS, DELETION_DAYS, KEPT_ITEMS, LEGAL_NAME, PRIVACY_EMAIL } from "@/lib/account-deletion";
+
+export const Route = createFileRoute("/delete-account")({
+  head: () => ({
+    meta: [
+      { title: "Delete your account — Golden Key Privé" },
+      { name: "description", content: "How to request deletion of your Golden Key Privé account, what is deleted and what Golden Key Concierge LLC must keep." },
+      { property: "og:title", content: "Delete your account — Golden Key Privé" },
+      { property: "og:description", content: "Request deletion of your Golden Key Privé account and its data." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: DeleteAccountPage,
+});
+
+const linkClass = "text-navy underline decoration-gold underline-offset-4";
+
+const STEPS = [
+  "Sign in to Golden Key Privé, on this website or in the app.",
+  "Open Account and choose “Delete my account”.",
+  "Confirm with your password. Your request is recorded and shown on your Account screen.",
+  `Your concierge reviews it and completes the deletion within ${DELETION_DAYS} days. You can withdraw the request until then.`,
+];
+
+function DeleteAccountPage() {
+  return (
+    <PublicPage>
+      <p className="eyebrow text-gold">{LEGAL_NAME} · Golden Key Privé</p>
+      <h1 className="mt-3 text-4xl md:text-5xl">Delete your account</h1>
+      <p className="mt-4 text-navy/70">
+        You can ask us to delete your Golden Key Privé account and the details connected to it at any time. This applies to the website and to the Android and iPhone apps.
+      </p>
+
+      <section className="mt-12">
+        <h2 className="text-2xl">How to request deletion</h2>
+        <ol className="mt-4 space-y-3">
+          {STEPS.map((s, i) => (
+            <li key={s} className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 leading-relaxed text-navy/80">
+              <span className="font-serif text-2xl text-gold">{i + 1}</span>
+              <span className="pt-1">{s}</span>
+            </li>
+          ))}
+        </ol>
+        <Link to="/account" className="mt-8 inline-block rounded-sm bg-navy px-6 py-3 text-xs uppercase tracking-[0.2em] text-ivory hover:bg-navy-deep">
+          Sign in to request deletion
+        </Link>
+        <p className="mt-4 text-sm leading-relaxed text-navy/70">
+          We ask you to sign in so that nobody else can request the deletion of your account.
+        </p>
+      </section>
+
+      <section className="mt-12 rounded-sm bg-champagne px-6 py-8">
+        <h2 className="text-2xl">Cannot sign in?</h2>
+        <p className="mt-2 leading-relaxed text-navy/80">
+          Email <a href={`mailto:${PRIVACY_EMAIL}?subject=Account%20deletion%20request`} className={linkClass}>{PRIVACY_EMAIL}</a> from the address your account uses, or message your concierge on WhatsApp at{" "}
+          <a href="https://wa.me/17215840828" className={linkClass}>+1 721 584 0828</a>. We confirm your identity by replying to the email address we already hold for you before anything is deleted.
+        </p>
+      </section>
+
+      <section className="mt-12 grid gap-10 md:grid-cols-2">
+        <div>
+          <h2 className="text-2xl">What is deleted</h2>
+          <ul className="mt-4 list-disc space-y-2 pl-5 leading-relaxed text-navy/80">
+            {DELETED_ITEMS.map((x) => <li key={x}>{x}</li>)}
+          </ul>
+        </div>
+        <div>
+          <h2 className="text-2xl">What we must keep</h2>
+          <ul className="mt-4 list-disc space-y-2 pl-5 leading-relaxed text-navy/80">
+            {KEPT_ITEMS.map((x) => <li key={x}>{x}</li>)}
+          </ul>
+        </div>
+      </section>
+
+      <p className="mt-12 leading-relaxed text-navy/70">
+        If you have a journey in progress or an open balance, your concierge will contact you before completing the deletion. More detail is in our{" "}
+        <Link to="/privacy" className={linkClass}>privacy policy</Link>.
+      </p>
+    </PublicPage>
+  );
+}

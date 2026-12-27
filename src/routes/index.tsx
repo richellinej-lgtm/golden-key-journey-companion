@@ -74,6 +74,10 @@ function Landing() {
         <Link to="/privacy" className="underline underline-offset-4 hover:text-gold">
           Privacy
         </Link>
+        {" · "}
+        <Link to="/delete-account" className="underline underline-offset-4 hover:text-gold">
+          Delete account
+        </Link>
       </footer>
     </div>
   );

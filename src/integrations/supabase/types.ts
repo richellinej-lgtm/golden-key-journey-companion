@@ -14,6 +14,49 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_deletion_requests: {
+        Row: {
+          admin_note: string | null
+          client_id: string | null
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          login_removed_at: string | null
+          outcome: string | null
+          reason: string | null
+          requested_at: string
+          status: Database["public"]["Enums"]["deletion_status"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          client_id?: string | null
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          login_removed_at?: string | null
+          outcome?: string | null
+          reason?: string | null
+          requested_at?: string
+          status?: Database["public"]["Enums"]["deletion_status"]
+          user_id?: string
+        }
+        Update: {
+          admin_note?: string | null
+          client_id?: string | null
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          login_removed_at?: string | null
+          outcome?: string | null
+          reason?: string | null
+          requested_at?: string
+          status?: Database["public"]["Enums"]["deletion_status"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       client_sync: {
         Row: {
           bumped_at: string
@@ -519,6 +562,10 @@ export type Database = {
         Returns: boolean
       }
       can_view_trip: { Args: { _trip_id: string }; Returns: boolean }
+      complete_account_deletion: {
+        Args: { _delete_documents: boolean; _request_id: string }
+        Returns: Json
+      }
       deposit_met: {
         Args: { _client_id: string; _trip_id: string }
         Returns: boolean
@@ -545,9 +592,14 @@ export type Database = {
           trip_id: string
         }[]
       }
+      withdraw_my_deletion_request: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "admin" | "client"
+      deletion_status: "pending" | "withdrawn" | "declined" | "completed"
       item_category:
         | "flight"
         | "accommodation"
@@ -689,6 +741,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "client"],
+      deletion_status: ["pending", "withdrawn", "declined", "completed"],
       item_category: [
         "flight",
         "accommodation",

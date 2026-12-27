@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -62,6 +62,9 @@ function Clients() {
   return (
     <div>
       <AdminHeader eyebrow="Accounts" title="Clients" action={<Button onClick={() => setOpen(true)} className="bg-navy text-ivory"><Plus className="size-4" />Add client</Button>} />
+      <p className="-mt-3 mb-6 text-sm">
+        <Link to="/admin/deletions" className="underline decoration-gold underline-offset-4">Account deletion requests</Link>
+      </p>
       <div className="grid gap-4 md:grid-cols-2">
         {data.map((c) => {
           const status = c.user_id ? "Active portal" : c.invited_at ? "Invitation sent" : "Not yet invited";

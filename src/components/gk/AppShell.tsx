@@ -1,16 +1,17 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Compass, Sparkles, LayoutDashboard, Users, Map, BookOpen, Inbox, LogOut } from "lucide-react";
+import { Compass, Sparkles, LayoutDashboard, Users, Map, BookOpen, Inbox, LogOut, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { meQuery } from "@/lib/session";
 import { Logo } from "./Logo";
 
-type NavItem = { to: "/trips" | "/experiences" | "/admin" | "/admin/clients" | "/admin/trips" | "/admin/catalog" | "/admin/requests"; label: string; icon: typeof Compass; exact?: boolean };
+type NavItem = { to: "/trips" | "/experiences" | "/account" | "/admin" | "/admin/clients" | "/admin/trips" | "/admin/catalog" | "/admin/requests"; label: string; icon: typeof Compass; exact?: boolean };
 
 const CLIENT_NAV: NavItem[] = [
   { to: "/trips", label: "Journeys", icon: Compass },
   { to: "/experiences", label: "Experiences", icon: Sparkles },
+  { to: "/account", label: "Account", icon: UserRound },
 ];
 const ADMIN_NAV: NavItem[] = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },

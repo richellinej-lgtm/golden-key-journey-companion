@@ -26,3 +26,10 @@
 - [ ] User: review via Catalog → Preview as a client, then "Show all to clients"; publish the website so clients get the new layout
 - [ ] Android 1.2: confirm on a device that a missing price displays cleanly (see ANDROID_HANDOFF.md)
 - [ ] Optional: in-app image upload for experiences needs public file storage enabled in workspace Settings → Data
+
+## App store privacy and account deletion (approved 27 Dec 2026)
+- [ ] Deletion request table and rules, rollback script in Files (account-deletion/)
+- [ ] Rewritten /privacy (contact support@goldenkeysxm.com) and public /delete-account
+- [ ] Client "Delete my account" entry, admin "Deletion requests" list with Complete deletion
+- [ ] Test with fictional TEST 3 only; update ANDROID_HANDOFF.md; do not publish
+- [ ] User: registered address of Golden Key Concierge LLC, retention period from accountant
