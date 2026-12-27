@@ -45,7 +45,7 @@
 - [x] Phase 1a: six branded sign-in email templates built, replies to support@goldenkeysxm.com, previews in Files (client-emails/sign-in-previews); not published, branded emails not active until published
 - [x] Phase 1b: templates approved by the owner 27 Dec 2026
 - [x] Phase 1c publish: published 27 Dec 2026, email setup complete, branded sign-in emails active for all accounts
-- [ ] Phase 1c test (owner + agent): fictional client richellinej+emailtest@gmail.com only — invitation, activation, password reset, sign-in, then delivery log check and report; on failure switch back to default emails. Do not touch the App Review account
+- [ ] Phase 1c test: invitation and reset emails logged as sent and received (owner approved branding); richellinej+emailtest@gmail.com activated and linked. Still open in the records: reset link not yet used, no password sign-in recorded after 23:38 UTC. Deep security scan started 27 Dec 2026, findings to report
 - [ ] Privacy policy addition naming the email delivery service, for approval
-- [ ] Not started, separate approval: Phase 2 action emails, Phase 3 timed emails, Phase 4 go-live
+- [ ] Phase 2 plan written for approval (.lovable/plan.md); not built. Phase 3 timed emails and Phase 4 go-live not started
 - [ ] User: exact Golden Key Concierge Google Reviews link (needed before Phase 3)
