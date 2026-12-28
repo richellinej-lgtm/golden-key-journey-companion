@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { meQuery } from "@/lib/session";
 import { AppShell } from "@/components/gk/AppShell";
 import { useLiveJourneys } from "@/hooks/use-live-journeys";
+import { useWelcomeEmail } from "@/hooks/use-welcome-email";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/_authenticated")({
 
 function Shell() {
   useLiveJourneys();
+  useWelcomeEmail();
   return (
     <AppShell>
       <Outlet />

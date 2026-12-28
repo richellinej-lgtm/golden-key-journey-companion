@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { EMAIL_TEST_MODE, accessOpen, isRecent, itineraryCooldownLeft, mayEmail, outcomeMessage, paymentRecipient } from "@/lib/client-emails";
+
+const open = { published: true, template: false, linked: true, enabled: true, status: "auto" as const, depositMet: true };
+
+describe("automated client emails", () => {
+  it("stays in test mode until the owner approves going live", () => {
+    expect(EMAIL_TEST_MODE).toBe(true);
+  });
+  it("in test mode, emails only the approved fictional account", () => {
+    expect(mayEmail("richellinej+emailtest@gmail.com", true)).toBe(true);
+    expect(mayEmail(" RichellineJ+EmailTest@gmail.com ", true)).toBe(true);
+    expect(mayEmail("richellinej+review@gmail.com", true)).toBe(false);
+    expect(mayEmail("richellinej+test2@gmail.com", true)).toBe(false);
+    expect(mayEmail("a.real.client@example.com", true)).toBe(false);
+  });
+  it("never emails a missing or deleted address, even when live", () => {
+    expect(mayEmail(null, false)).toBe(false);
+    expect(mayEmail("", false)).toBe(false);
+    expect(mayEmail("deleted-123@deleted.invalid", false)).toBe(false);
+    expect(mayEmail("a.real.client@example.com", false)).toBe(true);
+  });
+  it("sends a payment confirmation for an own invoice to that client only", () => {
+    expect(paymentRecipient("client-a", "client-b", ["client-a", "client-b"])).toBe("client-a");
+  });
+  it("sends a shared invoice's confirmation only to the payer the administrator picked", () => {
+    expect(paymentRecipient(null, "client-b", ["client-a", "client-b"])).toBe("client-b");
+    expect(paymentRecipient(null, undefined, ["client-a", "client-b"])).toBeNull();
+    expect(paymentRecipient(null, "", ["client-a", "client-b"])).toBeNull();
+  });
+  it("refuses a payer who is not a traveller on that journey", () => {
+    expect(paymentRecipient(null, "outsider", ["client-a", "client-b"])).toBeNull();
+  });
+  it("does not email historical payments or requests", () => {
+    const now = new Date("2026-12-28T12:00:00Z");
+    expect(isRecent("2026-12-28T11:55:00Z", now)).toBe(true);
+    expect(isRecent("2026-12-28T11:49:00Z", now)).toBe(false);
+    expect(isRecent("2026-12-01T09:00:00Z", now)).toBe(false);
+    expect(isRecent("2026-12-28T12:30:00Z", now)).toBe(false);
+    expect(isRecent(null, now)).toBe(false);
+  });
+  it("treats access as open only with a verified deposit or an administrator's grant", () => {
+    expect(accessOpen(open)).toBe(true);
+    expect(accessOpen({ ...open, depositMet: false })).toBe(false);
+    expect(accessOpen({ ...open, status: "granted", depositMet: false })).toBe(true);
+    expect(accessOpen({ ...open, status: "revoked" })).toBe(false);
+  });
+  it("treats access as closed for a draft, a template, a deactivated client or a client without an account", () => {
+    expect(accessOpen({ ...open, published: false })).toBe(false);
+    expect(accessOpen({ ...open, template: true })).toBe(false);
+    expect(accessOpen({ ...open, enabled: false })).toBe(false);
+    expect(accessOpen({ ...open, linked: false })).toBe(false);
+  });
+  it("allows an itinerary notification at most once per 15 minutes", () => {
+    const now = new Date("2026-12-28T12:00:00Z");
+    expect(itineraryCooldownLeft(null, now)).toBe(0);
+    expect(itineraryCooldownLeft("2026-12-28T11:50:00Z", now)).toBe(5);
+    expect(itineraryCooldownLeft("2026-12-28T11:45:00Z", now)).toBe(0);
+  });
+  it("tells the administrator about a failed or skipped email, and stays silent about a repeat", () => {
+    expect(outcomeMessage("Payment confirmation", { name: "A", outcome: "failed" })?.tone).toBe("error");
+    expect(outcomeMessage("Payment confirmation", { name: "A", outcome: "test_mode" })?.tone).toBe("info");
+    expect(outcomeMessage("Payment confirmation", { name: "A", outcome: "already" })).toBeNull();
+  });
+});

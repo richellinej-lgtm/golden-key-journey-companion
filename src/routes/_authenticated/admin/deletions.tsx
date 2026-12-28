@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { completeAccountDeletion } from "@/lib/account-deletion.functions";
 import { canCompleteDeletion, deletionConfirmationEmail, DELETION_DAYS, isKeepReason, KEEP_REASONS, type KeepReason } from "@/lib/account-deletion";
+import type { EmailOutcome } from "@/lib/client-emails";
 import { AdminHeader } from "@/components/gk/AdminHeader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -56,7 +57,7 @@ function Deletions() {
   const [withDocs, setWithDocs] = useState(true);
   const [note, setNote] = useState("");
   const [keepReason, setKeepReason] = useState<KeepReason | null>(null);
-  const [confirm, setConfirm] = useState<{ id: string; email: string; keptReason: KeepReason | null } | null>(null);
+  const [confirm, setConfirm] = useState<{ id: string; email: string; keptReason: KeepReason | null; why: EmailOutcome } | null>(null);
 
   const done = () => { setTarget(null); setNote(""); setWithDocs(true); setKeepReason(null); void qc.invalidateQueries({ queryKey: ["admin"] }); };
 
@@ -65,7 +66,9 @@ function Deletions() {
     onSuccess: (r, v) => {
       (r.ok ? toast.success : toast.error)(r.message);
       done();
-      if (r.ok && r.confirmEmail) setConfirm({ id: v.requestId, email: r.confirmEmail, keptReason: v.keepReason ?? null });
+      if (!r.ok) return;
+      if (r.confirmation === "sent") toast.success("The confirmation email was sent to the client automatically.");
+      else if (r.confirmEmail) setConfirm({ id: v.requestId, email: r.confirmEmail, keptReason: v.keepReason ?? null, why: r.confirmation });
     },
     onError: () => toast.error("The deletion could not be completed."),
   });
@@ -91,7 +94,7 @@ function Deletions() {
     <div>
       <AdminHeader eyebrow="Accounts" title="Deletion requests" action={<Link to="/admin/clients" className="text-sm underline decoration-gold underline-offset-4">Back to clients</Link>} />
       <p className="mb-6 max-w-2xl text-sm text-muted-foreground">
-        Clients ask for deletion from their Account screen. Complete each request within {DELETION_DAYS} days. Completing removes the sign-in, profile, assignments and experience requests; invoices and verified payments are always kept. Private documents of a journey only that client was on are deleted unless you state a reason to keep them, and the client is sent a confirmation by email when the deletion is completed.
+        Clients ask for deletion from their Account screen. Complete each request within {DELETION_DAYS} days. Completing removes the sign-in, profile, assignments and experience requests; invoices and verified payments are always kept. Private documents of a journey only that client was on are deleted unless you state a reason to keep them, and the client is sent a confirmation by email when the deletion is completed. If the automatic email cannot be sent, you are asked to send it yourself.
       </p>
       <ul className="space-y-3">
         {data.map((r) => {
@@ -191,7 +194,7 @@ function Deletions() {
               <DialogHeader>
                 <DialogTitle className="font-serif text-2xl">Send the confirmation</DialogTitle>
                 <DialogDescription>
-                  The account is deleted. Confirm it to the client at <span className="break-all font-medium text-foreground">{confirm.email}</span>. This address is not stored: once you close this window it is no longer shown.
+                  {confirm.why === "test_mode" ? "Test mode is on, so no automatic email was sent. " : confirm.why === "failed" || confirm.why === "suppressed" ? "The automatic confirmation email could not be sent. " : ""}The account is deleted. Confirm it to the client at <span className="break-all font-medium text-foreground">{confirm.email}</span>. This address is not stored: once you close this window it is no longer shown.
                 </DialogDescription>
               </DialogHeader>
               <a

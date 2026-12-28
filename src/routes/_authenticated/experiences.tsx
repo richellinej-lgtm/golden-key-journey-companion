@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { experiencesQuery, myTripsQuery } from "@/lib/trip-queries";
+import { acknowledgeExperienceRequest } from "@/lib/client-emails.functions";
 import { MessageCircle } from "lucide-react";
 import { CONCIERGE_WHATSAPP_LINK, isPastTrip, type Experience } from "@/lib/trip-utils";
 import { CONFIRMATION_NOTE, priceLabel } from "@/lib/collections";
@@ -57,19 +59,34 @@ function Experiences() {
 function RequestDialog({ exp, onClose }: { exp: Experience | null; onClose: () => void }) {
   const { data: trips } = useSuspenseQuery(myTripsQuery);
   const upcoming = trips.filter((t) => !isPastTrip(t));
+  const acknowledge = useServerFn(acknowledgeExperienceRequest);
   const [tripId, setTripId] = useState("");
   const [date, setDate] = useState("");
   const [guests, setGuests] = useState(2);
   const [notes, setNotes] = useState("");
+  // Each experience starts with empty fields, so nothing carries over from the previous request.
+  const [last, setLast] = useState(exp);
+  if (exp !== last) {
+    setLast(exp);
+    if (exp) { setTripId(""); setDate(""); setGuests(2); setNotes(""); }
+  }
+  // A journey that is no longer offered in the list is never sent.
+  const linkedTrip = upcoming.some((t) => t.id === tripId) ? tripId : "";
   const m = useMutation({
     mutationFn: async () => {
       const { data: u } = await supabase.auth.getUser();
-      const { error } = await supabase.from("experience_requests").insert({
-        experience_id: exp!.id, trip_id: tripId || null, preferred_date: date || null, guests, notes, user_id: u.user!.id,
-      });
+      const { data, error } = await supabase.from("experience_requests").insert({
+        experience_id: exp!.id, trip_id: linkedTrip || null, preferred_date: date || null, guests, notes, user_id: u.user!.id,
+      }).select("id").single();
       if (error) throw error;
+      return data.id;
     },
-    onSuccess: () => { toast.success("Request sent. Your concierge will confirm availability and pricing."); onClose(); setNotes(""); },
+    onSuccess: (requestId) => {
+      toast.success("Request sent. Your concierge will confirm availability and pricing.");
+      onClose();
+      // The request is saved; the acknowledgement email is a courtesy and never blocks it.
+      void acknowledge({ data: { requestId } }).catch(() => undefined);
+    },
     onError: () => toast.error("The request could not be sent. Please try again."),
   });
   return (
@@ -81,7 +98,7 @@ function RequestDialog({ exp, onClose }: { exp: Experience | null; onClose: () =
           {upcoming.length > 0 && (
             <div className="space-y-1.5">
               <Label htmlFor="trip">For which journey?</Label>
-              <select id="trip" value={tripId} onChange={(e) => setTripId(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+              <select id="trip" value={linkedTrip} onChange={(e) => setTripId(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
                 <option value="">Not linked to a journey</option>
                 {upcoming.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
               </select>

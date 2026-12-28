@@ -85,6 +85,13 @@
       "when": 1798343104110,
       "tag": "0011_account_deletion_keep_reason_and_confirmation",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798416451668,
+      "tag": "0012_client_email_markers",
+      "breakpoints": true
     }
   ]
 }

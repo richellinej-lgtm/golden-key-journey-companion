@@ -23,6 +23,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminCatalogRouteImport } from './routes/_authenticated/admin/catalog'
 import { Route as AuthenticatedAdminClientsRouteImport } from './routes/_authenticated/admin/clients'
 import { Route as AuthenticatedAdminDeletionsRouteImport } from './routes/_authenticated/admin/deletions'
+import { Route as AuthenticatedAdminEmailsRouteImport } from './routes/_authenticated/admin/emails'
 import { Route as AuthenticatedAdminRequestsRouteImport } from './routes/_authenticated/admin/requests'
 import { Route as AuthenticatedTripsIndexRouteImport } from './routes/_authenticated/trips.index'
 import { Route as AuthenticatedTripsTripIdRouteImport } from './routes/_authenticated/trips.$tripId'
@@ -106,6 +107,12 @@ const AuthenticatedAdminDeletionsRoute =
     path: '/deletions',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminEmailsRoute =
+  AuthenticatedAdminEmailsRouteImport.update({
+    id: '/emails',
+    path: '/emails',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminRequestsRoute =
   AuthenticatedAdminRequestsRouteImport.update({
     id: '/requests',
@@ -171,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/admin/catalog': typeof AuthenticatedAdminCatalogRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/admin/deletions': typeof AuthenticatedAdminDeletionsRoute
+  '/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/admin/requests': typeof AuthenticatedAdminRequestsRoute
   '/trips/$tripId': typeof AuthenticatedTripsTripIdRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
@@ -194,6 +202,7 @@ export interface FileRoutesByTo {
   '/admin/catalog': typeof AuthenticatedAdminCatalogRoute
   '/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/admin/deletions': typeof AuthenticatedAdminDeletionsRoute
+  '/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/admin/requests': typeof AuthenticatedAdminRequestsRoute
   '/trips/$tripId': typeof AuthenticatedTripsTripIdRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
@@ -220,6 +229,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/catalog': typeof AuthenticatedAdminCatalogRoute
   '/_authenticated/admin/clients': typeof AuthenticatedAdminClientsRoute
   '/_authenticated/admin/deletions': typeof AuthenticatedAdminDeletionsRoute
+  '/_authenticated/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/_authenticated/admin/requests': typeof AuthenticatedAdminRequestsRoute
   '/_authenticated/trips/$tripId': typeof AuthenticatedTripsTripIdRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/admin/catalog'
     | '/admin/clients'
     | '/admin/deletions'
+    | '/admin/emails'
     | '/admin/requests'
     | '/trips/$tripId'
     | '/admin/'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/admin/catalog'
     | '/admin/clients'
     | '/admin/deletions'
+    | '/admin/emails'
     | '/admin/requests'
     | '/trips/$tripId'
     | '/admin'
@@ -294,6 +306,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/catalog'
     | '/_authenticated/admin/clients'
     | '/_authenticated/admin/deletions'
+    | '/_authenticated/admin/emails'
     | '/_authenticated/admin/requests'
     | '/_authenticated/trips/$tripId'
     | '/_authenticated/admin/'
@@ -419,6 +432,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminDeletionsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/emails': {
+      id: '/_authenticated/admin/emails'
+      path: '/emails'
+      fullPath: '/admin/emails'
+      preLoaderRoute: typeof AuthenticatedAdminEmailsRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/requests': {
       id: '/_authenticated/admin/requests'
       path: '/requests'
@@ -489,6 +509,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminCatalogRoute: typeof AuthenticatedAdminCatalogRoute
   AuthenticatedAdminClientsRoute: typeof AuthenticatedAdminClientsRoute
   AuthenticatedAdminDeletionsRoute: typeof AuthenticatedAdminDeletionsRoute
+  AuthenticatedAdminEmailsRoute: typeof AuthenticatedAdminEmailsRoute
   AuthenticatedAdminRequestsRoute: typeof AuthenticatedAdminRequestsRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminPreviewTripIdRoute: typeof AuthenticatedAdminPreviewTripIdRoute
@@ -501,6 +522,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminCatalogRoute: AuthenticatedAdminCatalogRoute,
     AuthenticatedAdminClientsRoute: AuthenticatedAdminClientsRoute,
     AuthenticatedAdminDeletionsRoute: AuthenticatedAdminDeletionsRoute,
+    AuthenticatedAdminEmailsRoute: AuthenticatedAdminEmailsRoute,
     AuthenticatedAdminRequestsRoute: AuthenticatedAdminRequestsRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
     AuthenticatedAdminPreviewTripIdRoute: AuthenticatedAdminPreviewTripIdRoute,

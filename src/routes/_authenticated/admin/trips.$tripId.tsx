@@ -1,13 +1,16 @@
 import { createFileRoute, Link, notFound, useNavigate, type ErrorComponentProps } from "@tanstack/react-router";
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { BadgeCheck, Eye, Plus, Trash2, Upload, Pencil, Copy, FileText } from "lucide-react";
+import { BadgeCheck, Eye, Mail, Plus, Trash2, Upload, Pencil, Copy, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { tripDetailQuery, openDocument } from "@/lib/trip-queries";
 import { duplicateTrip, uploadTripFile } from "@/lib/admin-actions";
 import { meQuery } from "@/lib/session";
 import { travellerAccess, type AccessStatus } from "@/lib/access";
+import { EMAIL_TEST_MODE, outcomeMessage, type EmailResult } from "@/lib/client-emails";
+import { getItineraryAudience, notifyItineraryUpdate, sendAccessEmailsForTrip, sendPaymentEmails } from "@/lib/client-emails.functions";
 import { CATEGORIES, CATEGORY_LABEL, fmtDate, fmtMoney, fmtTime, type Item, type Payment, type Trip } from "@/lib/trip-utils";
 import { PRIVATE_PREFIX, PrivateImage } from "@/components/gk/PrivateImage";
 import { Button } from "@/components/ui/button";
@@ -15,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const clientsLite = queryOptions({
   queryKey: ["admin", "clients-lite"],
@@ -57,6 +60,26 @@ function useRefresh(tripId: string) {
   return () => Promise.all([qc.invalidateQueries({ queryKey: ["trip", tripId] }), qc.invalidateQueries({ queryKey: ["admin"] }), qc.invalidateQueries({ queryKey: ["trips"] })]);
 }
 
+/** Tells the administrator what happened to each email. An email problem is only reported; it never undoes the action. */
+function reportEmails(kind: string, results: EmailResult[]) {
+  for (const r of results) {
+    const m = outcomeMessage(kind, r);
+    if (m) toast[m.tone](m.text);
+  }
+}
+
+/** After an action that can open a journey, emails the travellers whose access has just opened. */
+function useAccessEmails(tripId: string) {
+  const send = useServerFn(sendAccessEmailsForTrip);
+  return async () => {
+    try {
+      reportEmails("Journey access", (await send({ data: { tripId } })).access);
+    } catch {
+      toast.error("The journey access emails could not be checked. Nothing else was affected.");
+    }
+  };
+}
+
 function Editor() {
   const { tripId } = Route.useParams();
   const { data } = useSuspenseQuery(tripDetailQuery(tripId));
@@ -87,7 +110,7 @@ function Editor() {
       </div>
       <Details trip={trip} />
       {!trip.is_template && <Assign tripId={tripId} payments={data.payments} published={trip.status === "published"} />}
-      <Items tripId={tripId} items={data.items} />
+      <Items tripId={tripId} items={data.items} canNotify={!trip.is_template} />
       {!trip.is_template && <Documents tripId={tripId} docs={data.docs} />}
       {!trip.is_template && <Payments tripId={tripId} payments={data.payments} />}
     </div>
@@ -109,6 +132,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 function Details({ trip }: { trip: Trip }) {
   const refresh = useRefresh(trip.id);
+  const accessEmails = useAccessEmails(trip.id);
   const [f, setF] = useState(trip);
   const set = <K extends keyof Trip>(k: K, v: Trip[K]) => setF((p) => ({ ...p, [k]: v }));
   const save = useMutation({
@@ -121,7 +145,12 @@ function Details({ trip }: { trip: Trip }) {
       }).eq("id", trip.id);
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Saved"); void refresh(); },
+    onSuccess: (_d, patch) => {
+      toast.success("Saved");
+      void refresh();
+      const v = { ...f, ...patch };
+      if (v.status === "published" && !v.is_template) void accessEmails();
+    },
     onError: () => toast.error("Could not save."),
   });
   async function onCover(file: File) {
@@ -179,6 +208,7 @@ function Assign({ tripId, payments, published }: { tripId: string; payments: Pay
   const { data: clients } = useSuspenseQuery(clientsLite);
   const { data: assigned } = useSuspenseQuery(assignmentsQuery(tripId));
   const refresh = useRefresh(tripId);
+  const accessEmails = useAccessEmails(tripId);
   const toggle = useMutation({
     mutationFn: async ({ id, on }: { id: string; on: boolean }) => {
       const { error } = on
@@ -186,14 +216,14 @@ function Assign({ tripId, payments, published }: { tripId: string; payments: Pay
         : await supabase.from("trip_clients").delete().eq("trip_id", tripId).eq("client_id", id);
       if (error) throw error;
     },
-    onSuccess: () => refresh(),
+    onSuccess: (_d, v) => { void refresh(); if (v.on) void accessEmails(); },
   });
   const setStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: AccessStatus }) => {
       const { error } = await supabase.from("trip_clients").update({ access_status: status }).eq("trip_id", tripId).eq("client_id", id);
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("Access updated"); void refresh(); },
+    onSuccess: (_d, v) => { toast.success("Access updated"); void refresh(); if (v.status !== "revoked") void accessEmails(); },
     onError: () => toast.error("Could not change access."),
   });
   const travellers = assigned.flatMap((a) => {
@@ -202,7 +232,7 @@ function Assign({ tripId, payments, published }: { tripId: string; payments: Pay
   });
   return (
     <Section title="Travellers & access">
-      <p className="-mt-3 mb-4 text-sm text-muted-foreground">Select the travellers for this journey. A traveller sees it once it is published and a 50% deposit or full payment has been verified below — or when you grant access yourself.</p>
+      <p className="-mt-3 mb-4 text-sm text-muted-foreground">Select the travellers for this journey. A traveller sees it once it is published and a 50% deposit or full payment has been verified below — or when you grant access yourself. Each traveller is emailed once, when their access opens.</p>
       <div className="flex flex-wrap gap-2">
         {clients.map((c) => {
           const on = assigned.some((a) => a.client_id === c.id);
@@ -241,9 +271,10 @@ function Assign({ tripId, payments, published }: { tripId: string; payments: Pay
 
 const EMPTY_ITEM: Partial<Item> = { category: "excursion", title: "", sort_order: 0 };
 
-function Items({ tripId, items }: { tripId: string; items: Item[] }) {
+function Items({ tripId, items, canNotify }: { tripId: string; items: Item[]; canNotify: boolean }) {
   const refresh = useRefresh(tripId);
   const [edit, setEdit] = useState<Partial<Item> | null>(null);
+  const [notifying, setNotifying] = useState(false);
   const sorted = [...items].sort((a, b) => (a.day_date ?? "9").localeCompare(b.day_date ?? "9") || (a.start_time ?? "").localeCompare(b.start_time ?? ""));
   const save = useMutation({
     mutationFn: async (it: Partial<Item>) => {
@@ -280,8 +311,59 @@ function Items({ tripId, items }: { tripId: string; items: Item[] }) {
         ))}
         {!items.length && <li className="py-6 text-center text-sm text-muted-foreground">No reservations yet. Add flights, stays, transfers, excursions and dining.</li>}
       </ul>
+      {canNotify && (
+        <div className="mt-5 grid gap-3 border-t border-border pt-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <p className="min-w-0 text-sm text-muted-foreground">Travellers are not emailed when you edit. When the itinerary is ready to share, notify them here.</p>
+          <Button variant="outline" onClick={() => setNotifying(true)}><Mail className="size-4" />Notify travellers of itinerary update</Button>
+        </div>
+      )}
       <ItemDialog tripId={tripId} item={edit} onClose={() => setEdit(null)} onSave={(it) => save.mutate(it)} saving={save.isPending} />
+      {canNotify && <NotifyDialog tripId={tripId} open={notifying} onClose={() => setNotifying(false)} />}
     </Section>
+  );
+}
+
+function NotifyDialog({ tripId, open, onClose }: { tripId: string; open: boolean; onClose: () => void }) {
+  const audience = useServerFn(getItineraryAudience);
+  const notify = useServerFn(notifyItineraryUpdate);
+  const who = useQuery({ queryKey: ["admin", "itinerary-audience", tripId], queryFn: () => audience({ data: { tripId } }), enabled: open, staleTime: 0, gcTime: 0 });
+  const send = useMutation({
+    mutationFn: () => notify({ data: { tripId } }),
+    onSuccess: (r) => {
+      if (r.waitMinutes > 0) toast.error(`Travellers were notified a moment ago. You can notify them again in ${r.waitMinutes} min.`);
+      else if (!r.results.length) toast.info("No traveller can open this journey yet, so nobody was emailed.");
+      else reportEmails("Itinerary update", r.results);
+      onClose();
+    },
+    onError: () => toast.error("The itinerary update could not be sent. Nothing else was affected."),
+  });
+  const names = who.data?.names ?? [];
+  const wait = who.data?.waitMinutes ?? 0;
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="font-serif text-2xl">Notify travellers?</DialogTitle>
+          <DialogDescription>One email tells each traveller that the itinerary was updated and invites them to sign in. It contains no reservation details.</DialogDescription>
+        </DialogHeader>
+        {who.isPending ? (
+          <p className="text-sm text-muted-foreground">Checking who can open this journey…</p>
+        ) : who.isError ? (
+          <p className="text-sm text-destructive">The list of travellers could not be loaded. Please close and try again.</p>
+        ) : names.length ? (
+          <div className="text-sm">
+            <p className="font-medium">This email goes to:</p>
+            <ul className="mt-1 list-disc pl-5">{names.map((n) => <li key={n}>{n}</li>)}</ul>
+            {who.data?.lastNotifiedAt && <p className="mt-2 text-muted-foreground">Last notified {fmtDate(who.data.lastNotifiedAt.slice(0, 10), "d MMM yyyy")}.</p>}
+            {wait > 0 && <p className="mt-2 text-destructive">Travellers were notified a moment ago. You can notify them again in {wait} min.</p>}
+            {EMAIL_TEST_MODE && <p className="mt-2 text-muted-foreground">Test mode is on: only the approved test address receives it.</p>}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">No traveller can open this journey yet (it must be published, and their access open), so nobody would be emailed.</p>
+        )}
+        <Button disabled={send.isPending || !names.length || wait > 0} className="w-full bg-navy text-ivory" onClick={() => send.mutate()}>Send the update</Button>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -467,28 +549,39 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
         <Input className="sm:col-span-4" type="url" placeholder="Mercury payment link" aria-label="Payment link" value={f.payment_link} onChange={(e) => setF({ ...f, payment_link: e.target.value })} />
         <Button type="submit" className="bg-navy text-ivory sm:col-span-6">Add invoice</Button>
       </form>
-      <RecordPaymentDialog payment={recordFor} onClose={() => setRecordFor(null)} onSaved={() => { setRecordFor(null); void refresh(); }} />
+      <RecordPaymentDialog payment={recordFor} travellers={travellers} ownerName={recordFor?.client_id ? nameOf(recordFor.client_id) : null} onClose={() => setRecordFor(null)} onSaved={() => { setRecordFor(null); void refresh(); }} />
     </Section>
   );
 }
 
-function RecordPaymentDialog({ payment, onClose, onSaved }: { payment: Payment | null; onClose: () => void; onSaved: () => void }) {
+function RecordPaymentDialog({ payment, travellers, ownerName, onClose, onSaved }: { payment: Payment | null; travellers: { id: string; full_name: string }[]; ownerName: string | null; onClose: () => void; onSaved: () => void }) {
   const today = () => new Date().toISOString().slice(0, 10);
-  const [f, setF] = useState({ amount: "", received_on: today(), reference: "", note: "" });
+  const [f, setF] = useState({ amount: "", received_on: today(), reference: "", note: "", payer: "" });
   const [last, setLast] = useState(payment);
+  const emails = useServerFn(sendPaymentEmails);
   if (payment !== last) {
     setLast(payment);
-    if (payment) setF({ amount: String(Math.max(0, Number(payment.amount) - Number(payment.amount_paid))), received_on: today(), reference: "", note: "" });
+    if (payment) setF({ amount: String(Math.max(0, Number(payment.amount) - Number(payment.amount_paid))), received_on: today(), reference: "", note: "", payer: "" });
   }
+  const shared = !!payment && !payment.client_id;
   const save = useMutation({
     mutationFn: async () => {
-      if (!payment) return;
-      const { error } = await supabase.from("payment_receipts").insert({
+      if (!payment) return null;
+      const { data, error } = await supabase.from("payment_receipts").insert({
         payment_id: payment.id, amount: Number(f.amount), received_on: f.received_on, reference: f.reference.trim(), note: f.note.trim() || null,
-      });
+      }).select("id").single();
       if (error) throw error;
+      return { receiptId: data.id, payer: shared && travellers.some((t) => t.id === f.payer) ? f.payer : "" };
     },
-    onSuccess: () => { toast.success("Verified payment recorded"); onSaved(); },
+    onSuccess: (saved) => {
+      toast.success("Verified payment recorded");
+      onSaved();
+      if (!saved) return;
+      // The payment is already recorded. Emails follow and cannot undo it.
+      emails({ data: { receiptId: saved.receiptId, ...(saved.payer ? { payerClientId: saved.payer } : {}) } })
+        .then((r) => { reportEmails("Payment confirmation", [r.payment]); reportEmails("Journey access", r.access); })
+        .catch(() => toast.error("The payment is recorded, but the emails could not be sent."));
+    },
     onError: () => toast.error("Could not record the payment. Check the amount."),
   });
   return (
@@ -501,6 +594,19 @@ function RecordPaymentDialog({ payment, onClose, onSaved }: { payment: Payment |
           <div className="space-y-1.5"><Label htmlFor="rp-date">Date received</Label><Input id="rp-date" type="date" required value={f.received_on} onChange={(e) => setF({ ...f, received_on: e.target.value })} /></div>
           <div className="space-y-1.5"><Label htmlFor="rp-ref">Mercury reference</Label><Input id="rp-ref" required value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} /></div>
           <div className="space-y-1.5"><Label htmlFor="rp-note">Note (optional)</Label><Input id="rp-note" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></div>
+          {shared ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="rp-payer">Send confirmation to</Label>
+              <select id="rp-payer" value={f.payer} onChange={(e) => setF({ ...f, payer: e.target.value })} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                <option value="">No email</option>
+                {travellers.map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+              </select>
+              <p className="text-xs text-muted-foreground">This invoice is for the whole booking. Choose the person who paid; the other travellers are not emailed.</p>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">A payment confirmation is emailed to {ownerName ?? "the client this invoice belongs to"} only.</p>
+          )}
+          {EMAIL_TEST_MODE && <p className="text-xs text-muted-foreground">Test mode is on: only the approved test address receives emails.</p>}
           <Button type="submit" disabled={save.isPending} className="w-full bg-navy text-ivory">Save verified payment</Button>
         </form>
       </DialogContent>

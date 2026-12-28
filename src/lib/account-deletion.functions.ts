@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { format } from "date-fns";
 import { KEEP_REASONS, type KeepReason } from "./account-deletion";
+import type { EmailOutcome } from "./client-emails";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 type Completion = { user_id?: string; storage_paths?: string[]; outcome?: string; documents_kept?: number };
@@ -21,11 +23,11 @@ export const completeAccountDeletion = createServerFn({ method: "POST" })
     });
     if (error || !result) {
       console.error(error);
-      return { ok: false, message: error?.message ?? "The deletion could not be completed.", confirmEmail: null };
+      return { ok: false, message: error?.message ?? "The deletion could not be completed.", confirmEmail: null, confirmation: "not_eligible" as EmailOutcome };
     }
     const done = result as Completion;
     const userId = done.user_id;
-    if (!userId || userId === context.userId) return { ok: false, message: "The deletion could not be completed.", confirmEmail: null };
+    if (!userId || userId === context.userId) return { ok: false, message: "The deletion could not be completed.", confirmEmail: null, confirmation: "not_eligible" as EmailOutcome };
 
     const paths = Array.isArray(done.storage_paths) ? done.storage_paths : [];
     let filesLeft = 0;
@@ -44,12 +46,32 @@ export const completeAccountDeletion = createServerFn({ method: "POST" })
     const { error: authErr } = await supabaseAdmin.auth.admin.deleteUser(userId);
     if (authErr && authErr.status !== 404) {
       console.error(authErr);
-      return { ok: false, message: "The client's details were removed, but the sign-in could not be removed. Use “Remove sign-in” to try again.", confirmEmail: null };
+      return { ok: false, message: "The client's details were removed, but the sign-in could not be removed. Use “Remove sign-in” to try again.", confirmEmail: null, confirmation: "not_eligible" as EmailOutcome };
     }
     await context.supabase.from("account_deletion_requests").update({ login_removed_at: new Date().toISOString() }).eq("id", data.requestId);
+
+    // The confirmation goes out only now, after the deletion is complete, and only once per request.
+    // If it cannot be sent automatically, the administrator still gets the address for the manual confirmation.
+    let confirmation: EmailOutcome = "not_eligible";
+    const { data: request } = await context.supabase.from("account_deletion_requests").select("status, handled_at, documents_kept_reason, confirmation_sent_at").eq("id", data.requestId).maybeSingle();
+    if (confirmEmail && request?.status === "completed" && !request.confirmation_sent_at) {
+      const { deliver } = await import("./client-emails.server");
+      confirmation = await deliver("deletion-confirmation", confirmEmail, {
+        key: `deletion-confirm-${data.requestId}`,
+        essential: true,
+        data: {
+          completedOn: format(new Date(request.handled_at ?? Date.now()), "d MMMM yyyy"),
+          ...(request.documents_kept_reason ? { keptReason: request.documents_kept_reason } : {}),
+        },
+      });
+      if (confirmation === "sent") {
+        await context.supabase.from("account_deletion_requests").update({ confirmation_sent_at: new Date().toISOString() }).eq("id", data.requestId);
+      }
+    }
+    const sent = confirmation === "sent";
 
     const kept = done.outcome === "anonymised" ? " Invoices were kept without contact details." : "";
     const files = filesLeft ? ` ${filesLeft} stored file(s) could not be removed and need removing by hand.` : "";
     const docs = done.documents_kept ? ` ${done.documents_kept} private document(s) kept for the stated reason.` : "";
-    return { ok: true, message: `Account deleted and sign-in removed.${kept}${docs}${files}`, confirmEmail };
+    return { ok: true, message: `Account deleted and sign-in removed.${kept}${docs}${files}`, confirmEmail: sent ? null : confirmEmail, confirmation };
   });

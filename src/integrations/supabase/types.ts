@@ -92,6 +92,7 @@ export type Database = {
           notes: string | null
           phone: string | null
           user_id: string | null
+          welcome_email_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -106,6 +107,7 @@ export type Database = {
           notes?: string | null
           phone?: string | null
           user_id?: string | null
+          welcome_email_at?: string | null
         }
         Update: {
           access_enabled?: boolean
@@ -119,6 +121,7 @@ export type Database = {
           notes?: string | null
           phone?: string | null
           user_id?: string | null
+          welcome_email_at?: string | null
         }
         Relationships: []
       }
@@ -390,6 +393,7 @@ export type Database = {
         Row: {
           access_changed_at: string | null
           access_changed_by: string | null
+          access_email_at: string | null
           access_status: Database["public"]["Enums"]["trip_access"]
           client_id: string
           synced_at: string
@@ -399,6 +403,7 @@ export type Database = {
         Insert: {
           access_changed_at?: string | null
           access_changed_by?: string | null
+          access_email_at?: string | null
           access_status?: Database["public"]["Enums"]["trip_access"]
           client_id: string
           synced_at?: string
@@ -407,6 +412,7 @@ export type Database = {
         Update: {
           access_changed_at?: string | null
           access_changed_by?: string | null
+          access_email_at?: string | null
           access_status?: Database["public"]["Enums"]["trip_access"]
           client_id?: string
           synced_at?: string
@@ -476,6 +482,7 @@ export type Database = {
           end_date: string | null
           id: string
           is_template: boolean
+          itinerary_notified_at: string | null
           start_date: string | null
           status: Database["public"]["Enums"]["trip_status"]
           summary: string | null
@@ -493,6 +500,7 @@ export type Database = {
           end_date?: string | null
           id?: string
           is_template?: boolean
+          itinerary_notified_at?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["trip_status"]
           summary?: string | null
@@ -509,6 +517,7 @@ export type Database = {
           end_date?: string | null
           id?: string
           is_template?: boolean
+          itinerary_notified_at?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["trip_status"]
           summary?: string | null

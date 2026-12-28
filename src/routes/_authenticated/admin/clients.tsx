@@ -64,6 +64,8 @@ function Clients() {
       <AdminHeader eyebrow="Accounts" title="Clients" action={<Button onClick={() => setOpen(true)} className="bg-navy text-ivory"><Plus className="size-4" />Add client</Button>} />
       <p className="-mt-3 mb-6 text-sm">
         <Link to="/admin/deletions" className="underline decoration-gold underline-offset-4">Account deletion requests</Link>
+        <span className="mx-2 text-muted-foreground">·</span>
+        <Link to="/admin/emails" className="underline decoration-gold underline-offset-4">Email activity</Link>
       </p>
       <div className="grid gap-4 md:grid-cols-2">
         {data.map((c) => {
