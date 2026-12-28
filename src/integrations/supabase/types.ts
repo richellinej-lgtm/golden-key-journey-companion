@@ -63,6 +63,55 @@ export type Database = {
         }
         Relationships: []
       }
+      client_email_notices: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          kind: string
+          outcome: string
+          trip_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          kind: string
+          outcome: string
+          trip_id?: string | null
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          kind?: string
+          outcome?: string
+          trip_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_email_notices_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_email_notices_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_sync: {
         Row: {
           bumped_at: string

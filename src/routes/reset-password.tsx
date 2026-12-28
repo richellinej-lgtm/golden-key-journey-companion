@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { passwordErrorMessage } from "@/lib/password-errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,7 +33,7 @@ function ResetPassword() {
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
-    if (error) { toast.error("This link has expired. Please request a new one."); return; }
+    if (error) { toast.error(passwordErrorMessage(error)); return; }
     toast.success("Your password is set. Welcome to Golden Key Privé.");
     navigate({ to: "/trips", replace: true });
   }

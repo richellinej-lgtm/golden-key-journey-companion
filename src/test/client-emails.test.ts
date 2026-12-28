@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMAIL_TEST_MODE, accessOpen, isRecent, itineraryCooldownLeft, mayEmail, outcomeMessage, paymentRecipient } from "@/lib/client-emails";
+import { EMAIL_TEST_MODE, accessOpen, isRecent, itineraryCooldownLeft, mayEmail, outcomeMessage, paymentRecipient, shouldNote } from "@/lib/client-emails";
 
 const open = { published: true, template: false, linked: true, enabled: true, status: "auto" as const, depositMet: true };
 
@@ -7,7 +7,18 @@ describe("automated client emails", () => {
   it("stays in test mode until the owner approves going live", () => {
     expect(EMAIL_TEST_MODE).toBe(true);
   });
-  it("in test mode, emails only the approved fictional account", () => {
+  it("writes down every email held back in test mode or blocked, so none is missed silently", () => {
+    for (const kind of ["welcome", "payment", "access", "itinerary", "request"] as const) {
+      expect(shouldNote(kind, "test_mode")).toBe(true);
+      expect(shouldNote(kind, "suppressed")).toBe(true);
+      expect(shouldNote(kind, "sent")).toBe(false);
+      expect(shouldNote(kind, "already")).toBe(false);
+    }
+    expect(shouldNote("payment", "failed")).toBe(true);
+    expect(shouldNote("request", "failed")).toBe(true);
+  });
+  it("in test mode, emails only the approved fictional accounts", () => {
+    expect(mayEmail("richellinej+deletiontest@gmail.com", true)).toBe(true);
     expect(mayEmail("richellinej+emailtest@gmail.com", true)).toBe(true);
     expect(mayEmail(" RichellineJ+EmailTest@gmail.com ", true)).toBe(true);
     expect(mayEmail("richellinej+review@gmail.com", true)).toBe(false);

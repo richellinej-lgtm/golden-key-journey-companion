@@ -3,7 +3,7 @@
 /** While true, only the approved fictional addresses below receive an automated email; everyone else is skipped. */
 export const EMAIL_TEST_MODE = true;
 /** Fictional accounts the owner approved for email testing. */
-export const EMAIL_TEST_ALLOWLIST: readonly string[] = ["richellinej+emailtest@gmail.com"];
+export const EMAIL_TEST_ALLOWLIST: readonly string[] = ["richellinej+emailtest@gmail.com", "richellinej+deletiontest@gmail.com"];
 
 /** Whether an address may receive an automated email. */
 export function mayEmail(address: string | null | undefined, testMode: boolean = EMAIL_TEST_MODE): boolean {
@@ -43,6 +43,29 @@ export function itineraryCooldownLeft(lastNotifiedAt: string | null | undefined,
 
 export type EmailOutcome = "sent" | "test_mode" | "suppressed" | "failed" | "already" | "not_eligible" | "no_recipient";
 export type EmailResult = { name: string; outcome: EmailOutcome };
+
+export type EmailKind = "welcome" | "payment" | "access" | "itinerary" | "request";
+export const EMAIL_KIND_LABEL: Record<EmailKind, string> = {
+  welcome: "Welcome",
+  payment: "Payment confirmation",
+  access: "Journey access",
+  itinerary: "Itinerary update",
+  request: "Request acknowledgement",
+};
+export const NOTICE_REASON: Record<string, string> = {
+  test_mode: "Held back: test mode",
+  suppressed: "Not sent: the client unsubscribed or their address bounced",
+  failed: "Not sent: the email service reported a fault",
+};
+
+/**
+ * An email that was not sent is written down for the administrator, so no notification is missed silently.
+ * A failed welcome or access email is not: its marker is released and it is tried again by itself.
+ */
+export function shouldNote(kind: EmailKind, outcome: EmailOutcome): boolean {
+  if (outcome === "test_mode" || outcome === "suppressed") return true;
+  return outcome === "failed" && kind !== "welcome" && kind !== "access";
+}
 
 /** What the administrator is told about one email; null when there is nothing worth saying. */
 export function outcomeMessage(kind: string, r: EmailResult): { tone: "success" | "info" | "error"; text: string } | null {

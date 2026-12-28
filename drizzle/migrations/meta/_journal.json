@@ -92,6 +92,13 @@
       "when": 1798416451668,
       "tag": "0012_client_email_markers",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798417559002,
+      "tag": "0013_client_email_notices",
+      "breakpoints": true
     }
   ]
 }

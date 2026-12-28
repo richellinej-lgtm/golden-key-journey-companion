@@ -5,8 +5,8 @@ import type { Database } from "@/integrations/supabase/types";
 import { sendTemplateEmail } from "./email-templates/send-email";
 import { BRAND } from "./email-templates/layout";
 import {
-  EMAIL_TEST_MODE, accessOpen, isRecent, itineraryCooldownLeft, mayEmail, paymentRecipient,
-  type EmailOutcome, type EmailResult,
+  EMAIL_TEST_MODE, accessOpen, isRecent, itineraryCooldownLeft, mayEmail, paymentRecipient, shouldNote,
+  type EmailKind, type EmailOutcome, type EmailResult,
 } from "./client-emails";
 
 /**
@@ -53,6 +53,13 @@ export async function deliver(
   }
 }
 
+/** Writes down an email that was not sent, for the administrator's Email activity screen. No address or content is stored. */
+async function note(admin: Db, kind: EmailKind, outcome: EmailOutcome, clientId: string, tripId: string | null = null): Promise<void> {
+  if (!shouldNote(kind, outcome)) return;
+  const { error } = await admin.from("client_email_notices").insert({ kind, outcome, client_id: clientId, trip_id: tripId });
+  if (error) console.error(`[client-email] could not record a ${kind} notice:`, error.message);
+}
+
 export async function assertAdmin(db: Db, userId: string): Promise<void> {
   const { data } = await db.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (!data) throw new Error("Only administrators can do this.");
@@ -76,6 +83,7 @@ export async function sendWelcome(admin: Db, userId: string): Promise<EmailOutco
   if (!claimed?.length) return "already";
   const outcome = await deliver("welcome", to, { data: { name: c.full_name }, key: `welcome-${c.id}` });
   if (outcome === "failed") await admin.from("clients").update({ welcome_email_at: null }).eq("id", c.id);
+  await note(admin, "welcome", outcome, c.id);
   return outcome;
 }
 
@@ -83,13 +91,13 @@ export async function sendWelcome(admin: Db, userId: string): Promise<EmailOutco
 export async function acknowledgeRequest(db: Db, admin: Db, userId: string, requestId: string): Promise<EmailOutcome> {
   const { data: r } = await db
     .from("experience_requests")
-    .select("id, user_id, created_at, preferred_date, guests, experiences(title), trips(title)")
+    .select("id, user_id, trip_id, created_at, preferred_date, guests, experiences(title), trips(title)")
     .eq("id", requestId)
     .maybeSingle();
   if (!r || r.user_id !== userId || !isRecent(r.created_at)) return "not_eligible";
-  const { data: c } = await db.from("clients").select("full_name, access_enabled").eq("user_id", userId).maybeSingle();
+  const { data: c } = await db.from("clients").select("id, full_name, access_enabled").eq("user_id", userId).maybeSingle();
   if (!c || !c.access_enabled) return "not_eligible";
-  return deliver("request-acknowledgement", await signInEmail(admin, userId), {
+  const outcome = await deliver("request-acknowledgement", await signInEmail(admin, userId), {
     key: `request-ack-${r.id}`,
     data: {
       name: c.full_name,
@@ -99,6 +107,8 @@ export async function acknowledgeRequest(db: Db, admin: Db, userId: string, requ
       ...(r.trips?.title ? { journey: r.trips.title } : {}),
     },
   });
+  await note(admin, "request", outcome, c.id, r.trip_id);
+  return outcome;
 }
 
 /** Payment confirmation: only for a payment the calling administrator has just recorded, only to the invoice's client or the chosen payer. */
@@ -136,6 +146,7 @@ export async function sendPaymentConfirmation(
       balance: money(Math.max(0, Number(invoice.amount) - Number(invoice.amount_paid)), invoice.currency),
     },
   });
+  await note(admin, "payment", outcome, c.id, invoice.trip_id);
   return { tripId: invoice.trip_id, result: { name: c.full_name, outcome } };
 }
 
@@ -181,6 +192,7 @@ export async function sendAccessEmails(db: Db, admin: Db, tripId: string): Promi
       data: { name: t.name, journey: trip.title, destination: trip.destination, ...(dates ? { dates } : {}), journeyUrl: `${BRAND.portal}/trips/${tripId}` },
     });
     if (outcome === "failed") await db.from("trip_clients").update({ access_email_at: null }).eq("trip_id", tripId).eq("client_id", t.clientId);
+    await note(admin, "access", outcome, t.clientId, tripId);
     results.push({ name: t.name, outcome });
   }
   return results;
@@ -214,6 +226,7 @@ export async function sendItineraryUpdate(db: Db, admin: Db, tripId: string): Pr
       key: `itinerary-${tripId}-${t.clientId}-${Date.parse(stamp)}`,
       data: { name: t.name, journey: trip.title, ...(dates ? { dates } : {}), journeyUrl: `${BRAND.portal}/trips/${tripId}` },
     });
+    await note(admin, "itinerary", outcome, t.clientId, tripId);
     results.push({ name: t.name, outcome });
   }
   return { waitMinutes: 0, results };
