@@ -120,6 +120,13 @@
       "when": 1798488575385,
       "tag": "0016_trip_files_readable_in_any_listing_journey",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798490059653,
+      "tag": "0017_client_linking_requires_proven_signin",
+      "breakpoints": true
     }
   ]
 }

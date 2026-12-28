@@ -661,6 +661,10 @@ export type Database = {
           trip_id: string
         }[]
       }
+      signin_proves_email: {
+        Args: { _app_meta: Json; _user_id: string }
+        Returns: boolean
+      }
       withdraw_my_deletion_request: {
         Args: Record<PropertyKey, never>
         Returns: boolean
