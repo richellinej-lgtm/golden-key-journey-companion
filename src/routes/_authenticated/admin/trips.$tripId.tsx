@@ -9,7 +9,7 @@ import { tripDetailQuery, openDocument } from "@/lib/trip-queries";
 import { duplicateTrip, uploadTripFile } from "@/lib/admin-actions";
 import { meQuery } from "@/lib/session";
 import { travellerAccess, type AccessStatus } from "@/lib/access";
-import { EMAIL_TEST_MODE, outcomeMessage, type EmailResult } from "@/lib/client-emails";
+import { EMAIL_TEST_MODE, businessToday, outcomeMessage, type EmailResult } from "@/lib/client-emails";
 import { getItineraryAudience, notifyItineraryUpdate, sendAccessEmailsForTrip, sendPaymentEmails } from "@/lib/client-emails.functions";
 import { CATEGORIES, CATEGORY_LABEL, fmtDate, fmtMoney, fmtTime, type Item, type Payment, type Trip } from "@/lib/trip-utils";
 import { PRIVATE_PREFIX, PrivateImage } from "@/components/gk/PrivateImage";
@@ -555,7 +555,7 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
 }
 
 function RecordPaymentDialog({ payment, travellers, ownerName, onClose, onSaved }: { payment: Payment | null; travellers: { id: string; full_name: string }[]; ownerName: string | null; onClose: () => void; onSaved: () => void }) {
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => businessToday();
   const [f, setF] = useState({ amount: "", received_on: today(), reference: "", note: "", payer: "" });
   const [last, setLast] = useState(payment);
   const emails = useServerFn(sendPaymentEmails);

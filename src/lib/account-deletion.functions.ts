@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { format } from "date-fns";
 import { KEEP_REASONS, type KeepReason } from "./account-deletion";
-import type { EmailOutcome } from "./client-emails";
+import { businessDay, type EmailOutcome } from "./client-emails";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 type Completion = { user_id?: string; storage_paths?: string[]; outcome?: string; documents_kept?: number };
@@ -60,7 +59,7 @@ export const completeAccountDeletion = createServerFn({ method: "POST" })
         key: `deletion-confirm-${data.requestId}`,
         essential: true,
         data: {
-          completedOn: format(new Date(request.handled_at ?? Date.now()), "d MMMM yyyy"),
+          completedOn: businessDay(request.handled_at ?? Date.now()),
           ...(request.documents_kept_reason ? { keptReason: request.documents_kept_reason } : {}),
         },
       });

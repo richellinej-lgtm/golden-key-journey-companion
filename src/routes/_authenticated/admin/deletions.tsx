@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { completeAccountDeletion } from "@/lib/account-deletion.functions";
 import { canCompleteDeletion, deletionConfirmationEmail, DELETION_DAYS, isKeepReason, KEEP_REASONS, type KeepReason } from "@/lib/account-deletion";
-import type { EmailOutcome } from "@/lib/client-emails";
+import { businessDay, type EmailOutcome } from "@/lib/client-emails";
 import { AdminHeader } from "@/components/gk/AdminHeader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -80,7 +80,7 @@ function Deletions() {
     onSuccess: () => { toast.success("Confirmation recorded."); setConfirm(null); void qc.invalidateQueries({ queryKey: ["admin"] }); },
     onError: () => toast.error("The confirmation could not be recorded."),
   });
-  const mail = confirm ? deletionConfirmationEmail(format(new Date(), "d MMMM yyyy"), confirm.keptReason) : null;
+  const mail = confirm ? deletionConfirmationEmail(businessDay(Date.now()), confirm.keptReason) : null;
   const decline = useMutation({
     mutationFn: async (v: { id: string; note: string }) => {
       const { error } = await supabase.from("account_deletion_requests").update({ status: "declined", admin_note: v.note.trim() || null }).eq("id", v.id);

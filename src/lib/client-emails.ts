@@ -12,6 +12,17 @@ export function mayEmail(address: string | null | undefined, testMode: boolean =
   return !testMode || EMAIL_TEST_ALLOWLIST.includes(a);
 }
 
+/** Dates the business states to clients (payment received, account deleted) are calendar days in this zone, not the server's or the browser's. */
+export const BUSINESS_TIME_ZONE = "America/Curacao";
+/** "27 December 2026" for a moment in time, as the day it is in the business time zone. */
+export function businessDay(at: Date | string | number): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: BUSINESS_TIME_ZONE, day: "numeric", month: "long", year: "numeric" }).format(new Date(at));
+}
+/** Today's calendar date (yyyy-mm-dd) in the business time zone, for date fields. */
+export function businessToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: BUSINESS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
 /** A payment or request is emailed only at the moment it is recorded, never later. */
 export const RECENT_MINUTES = 10;
 export function isRecent(iso: string | null | undefined, now: Date = new Date()): boolean {

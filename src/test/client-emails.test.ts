@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMAIL_TEST_MODE, accessOpen, isRecent, itineraryCooldownLeft, mayEmail, outcomeMessage, paymentRecipient, shouldNote } from "@/lib/client-emails";
+import { EMAIL_TEST_MODE, accessOpen, businessDay, businessToday, isRecent, itineraryCooldownLeft, mayEmail, outcomeMessage, paymentRecipient, shouldNote } from "@/lib/client-emails";
 
 const open = { published: true, template: false, linked: true, enabled: true, status: "auto" as const, depositMet: true };
 
@@ -72,5 +72,13 @@ describe("automated client emails", () => {
     expect(outcomeMessage("Payment confirmation", { name: "A", outcome: "failed" })?.tone).toBe("error");
     expect(outcomeMessage("Payment confirmation", { name: "A", outcome: "test_mode" })?.tone).toBe("info");
     expect(outcomeMessage("Payment confirmation", { name: "A", outcome: "already" })).toBeNull();
+  });
+
+  it("states payment and deletion dates as the day it is in Curaçao", () => {
+    // 01:48 UTC on 28 December is still 21:48 on 27 December in Curaçao (UTC-4).
+    expect(businessDay("2026-12-28T01:48:05Z")).toBe("27 December 2026");
+    expect(businessToday(new Date("2026-12-28T01:05:22Z"))).toBe("2026-12-27");
+    expect(businessDay("2026-12-28T04:00:00Z")).toBe("28 December 2026");
+    expect(businessToday(new Date("2026-12-28T04:00:00Z"))).toBe("2026-12-28");
   });
 });
