@@ -65,3 +65,8 @@
 - [ ] Phase 3 (planned, not built): acknowledge requests sent from the Android app with a background check and a per-request marker; no Android change
 - [ ] Phase 3 timed emails and Phase 4 go-live not started
 - [ ] User: exact Golden Key Concierge Google Reviews link (needed before Phase 3)
+- [x] Phase 2 published in test-only mode 28 Dec 2026; welcome, request acknowledgement and invitation confirmed by the owner on the live site
+- [x] Deletion confirmation: owner's retest at 22:51 UTC sent no automatic email (likely the live address still served the earlier version); diagnostic deletion at 22:57 UTC on the live site sent and recorded it automatically
+- [ ] Owner: one more live deletion to confirm the automatic confirmation from their side; payment, access and itinerary emails not yet repeated on the live site
+- [ ] Owner decisions pending (Files, client-emails/): production activation plan (staged, per-type switches), fictional records cleanup (hide now, remove later), fresh deep scan of the published version
+
