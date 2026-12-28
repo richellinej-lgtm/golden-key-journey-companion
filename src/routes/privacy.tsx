@@ -44,7 +44,7 @@ function PrivacyPage() {
       <p className="eyebrow text-gold">{LEGAL_NAME} · Sint Maarten</p>
       <h1 className="mt-3 text-4xl md:text-5xl">Privacy policy</h1>
       <p className="mt-4 text-navy/70">
-        This policy covers the Golden Key Privé website at goldenkeyjourney.com and the Golden Key Privé apps for Android and iPhone. Last updated 27 December 2026.
+        This policy covers the Golden Key Privé website at goldenkeyjourney.com and the Golden Key Privé apps for Android and iPhone. Last updated 28 December 2026.
       </p>
 
       <div className="mt-12 space-y-10">
@@ -68,6 +68,7 @@ function PrivacyPage() {
               <><strong>Invoices and payment records.</strong> Invoice descriptions, amounts, due dates and status, and a record of each payment we have verified: amount, date, reference and who verified it.</>,
               <><strong>Experience requests.</strong> The experience you asked for, your preferred date, the number of guests and any note you write.</>,
               <><strong>Access records.</strong> Which journeys are assigned to you and whether your access is open, and who changed it.</>,
+              <><strong>Email records.</strong> For each email Golden Key Privé sends you: your email address, the kind of email, the time, and whether it was sent, rejected, returned as undeliverable, reported as spam or unsubscribed. We also keep the date on which you were sent your welcome email and the email telling you a journey is open, so that each is sent only once. When an email to you is held back or cannot be sent, we keep a note of the kind of email and the reason, without its content, so that your concierge can tell you personally. We do not record whether you open an email.</>,
               <><strong>Security and technical records.</strong> Each time you sign in, and each time the website or the app contacts our servers, the following is recorded automatically: your IP address, a description of your browser or device, the time, the address requested and, when you are signed in, your account number. An approximate location (city, region and country) is worked out from the IP address. Each sign-in session also keeps the IP address and device description with your account.</>,
             ]}
           />
@@ -76,18 +77,20 @@ function PrivacyPage() {
 
         <Section title="Why we use it">
           <p>Only to arrange and look after your journey: to build your itinerary, make reservations in your name, show you what has been arranged, record what has been paid and answer your requests. We do not advertise to you, profile you or sell your information.</p>
+          <p>We email you only about your own account and journeys: your invitation and password emails, a welcome when your account is activated, a confirmation when we have verified a payment from you, a notice when a journey opens for you, a notice when your concierge tells you the itinerary has been updated, an acknowledgement of an experience request, and a confirmation when your account has been deleted. We do not send newsletters or advertising.</p>
+          <p>These emails may contain limited information about your journey, a payment or an experience request: for example the name and dates of a journey, the amount, date and reference of a verified payment with the remaining balance, or the experience, date and number of guests you asked for. Detailed itineraries and private travel documents are not sent by email; they remain available only in your secure portal after you sign in.</p>
           <p>The security and technical records are used only to keep accounts secure and to find and fix faults.</p>
         </Section>
 
         <Section title="Who can see it">
-          <p>You, and the Golden Key Concierge team members looking after your journey. Other clients never see your journey, documents or payments. Travellers on the same booking see the shared itinerary and shared invoices, never each other's individual invoices.</p>
+          <p>You, and the Golden Key Concierge team members looking after your journey. Other clients never see your journey, documents or payments. Travellers on the same booking see the shared itinerary and shared invoices, never each other's individual invoices. A payment confirmation is emailed only to the client the invoice belongs to or, for a shared invoice, to the person who paid; other travellers on the booking do not receive it.</p>
           <p>Private documents and photos are never public. They open only through a link created for you when you tap them, which stops working after a few minutes.</p>
         </Section>
 
         <Section title="Services that receive your details">
           <List
             items={[
-              <><strong>Lovable Cloud</strong> hosts the website, the database, private files and sign-in, and sends invitation and password emails for us. It holds everything listed above on our behalf. Our database is hosted in the European Union. Lovable uses other companies to run this service, such as cloud hosting, network and email delivery providers; it publishes the current list at <a href="https://trust.lovable.dev/subprocessors" className={linkClass} target="_blank" rel="noreferrer">trust.lovable.dev/subprocessors</a>.</>,
+              <><strong>Lovable Cloud</strong> hosts the website, the database, private files and sign-in, and sends all Golden Key Privé emails for us from the address noreply@notify.goldenkeysxm.com. To do so it receives your email address, your name and the content of each email, and it keeps the email records described under "What we collect". It also keeps a list of addresses that have unsubscribed, been returned as undeliverable or reported an email as spam, so that those addresses are not emailed again. It holds everything listed above on our behalf. Our database is hosted in the European Union. Lovable uses other companies to run this service, such as cloud hosting, network and email delivery providers; it publishes the current list at <a href="https://trust.lovable.dev/subprocessors" className={linkClass} target="_blank" rel="noreferrer">trust.lovable.dev/subprocessors</a>.</>,
               <><strong>Google</strong>, if you choose "Continue with Google": Google confirms your identity and learns that you sign in to Golden Key Privé. It gives us the details listed under "Google sign-in details" above.</>,
               <><strong>Google Fonts</strong>, on the website only: the website loads its typefaces from Google's servers, so Google receives your browser's request, including your IP address, on every page.</>,
               <><strong>Lovable sign-in</strong>, if you choose it: we receive the email address of that account.</>,
@@ -101,6 +104,13 @@ function PrivacyPage() {
 
         <Section title="Payments">
           <p>Golden Key Privé does not take payments and stores no card or bank details. You pay through a secure external link. We then record that the payment was received, which is what opens your journey.</p>
+        </Section>
+
+        <Section title="Emails and unsubscribing">
+          <p>Replies to our emails go to <a href={`mailto:${PRIVACY_EMAIL}`} className={linkClass}>{PRIVACY_EMAIL}</a> and are read by the Golden Key Concierge team.</p>
+          <p>The welcome, journey access, itinerary update and request acknowledgement emails have an unsubscribe link at the bottom. If you unsubscribe, you stop receiving those emails; you can subscribe again from the same link.</p>
+          <p>Essential service emails remain enabled after you unsubscribe: invitation and password emails, payment confirmations and the confirmation of an account deletion. You need them to use your account or as a record, so they have no unsubscribe link. They remain subject to email delivery restrictions: if an email to your address was returned as undeliverable or reported as spam, our email service may stop delivering to that address, and your concierge will then contact you personally.</p>
+          <p>Unsubscribing does not change your journeys or your access; everything remains available in your portal.</p>
         </Section>
 
         <Section title="Security, logs and backups">
@@ -129,6 +139,10 @@ function PrivacyPage() {
               "Booking records needed for contracts with suppliers or to resolve a dispute: for the applicable limitation period.",
               "Website statistics: 90 days in detail, one year as daily summaries.",
               "Sign-in sessions, with their IP address and device description: until you sign out, the session expires or your account is deleted.",
+              "Email records, what our team can see: the delivery history shown to the Golden Key Concierge team covers the last 14 days. Older entries are no longer visible to us.",
+              "Email records, what our hosting provider holds: the provider keeps its own copy of these records. It does not publish how long, so we cannot state a period. The 14 days above is how far back our team can look; it is not the date on which the provider deletes the records.",
+              "The list of unsubscribed and undeliverable addresses: for as long as it is needed to stop emails to those addresses.",
+              "Notes about an email that was held back or could not be sent: with your client profile, until it is deleted.",
               "Security logs kept by our hosting provider: on the provider's own schedule. It does not publish a period, so we cannot state one.",
               "Database backups: about 14 days, according to our hosting provider's documentation.",
             ]}
@@ -143,9 +157,10 @@ function PrivacyPage() {
           </p>
           <p>Private documents of a journey on which you were the only traveller are deleted with your account. We keep them only for one of these reasons, which is recorded with your request:</p>
           <List items={Object.values(KEEP_REASONS)} />
-          <p>Golden Key Concierge manually reviews documents kept for one of these reasons. When the documented reason for retention no longer applies, the concierge deletes them manually; deletion is not automatic.</p>
-          <p>When the deletion is completed, your concierge sends one confirmation email to the address your account used. A person sends it, not the system, and it names the reason if any documents were kept.</p>
+          <p>Golden Key Concierge reviews documents kept for one of these reasons and deletes them by hand when the documented reason for retention no longer applies; deletion is not automatic.</p>
+          <p>When the deletion is completed, one confirmation email is sent to the address your account used. It is sent automatically; if that is not possible, your concierge sends it personally. It names the reason if any documents were kept. It is the last email we send to that address about your account.</p>
           <p>A deletion cannot reach the backups and security logs described above straight away; they expire on their own schedule. Emails and WhatsApp conversations with your concierge are held outside the app and are not removed by an account deletion.</p>
+          <p>The email records described above, including the record of your deletion confirmation, are held by our hosting provider. Deleting your account does not automatically remove these provider-held records. Write to us if you have a question about them.</p>
         </Section>
 
         <Section title="Your choices">

@@ -20,7 +20,7 @@ const DeletionConfirmationEmail = ({ completedOn, keptReason }: Props) => (
     </Paragraph>
     {isKeepReason(keptReason) ? (
       <Paragraph>
-        Some booking documents of your journey are kept for the following reason: {KEEP_REASONS[keptReason].toLowerCase()}. Golden Key Concierge manually reviews them and deletes them manually when the documented reason for retention no longer applies; deletion is not automatic.
+        Some booking documents of your journey are kept for the following reason: {KEEP_REASONS[keptReason].toLowerCase()}. Golden Key Concierge reviews them and deletes them by hand when the documented reason for retention no longer applies; deletion is not automatic.
       </Paragraph>
     ) : null}
     <Note>This is the last message we send to this address about your account. {LEGAL_NAME}</Note>

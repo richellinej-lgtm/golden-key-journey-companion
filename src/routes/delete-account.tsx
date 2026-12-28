@@ -23,7 +23,7 @@ const STEPS = [
   "Open Account and choose “Delete my account”.",
   "Confirm with your password. Your request is recorded and shown on your Account screen.",
   `Your concierge reviews it and completes the deletion within ${DELETION_DAYS} days. You can withdraw the request until then.`,
-  "When the deletion is completed, your concierge sends one confirmation email to the address your account used. A person sends it, not the system.",
+  "When the deletion is completed, one confirmation email is sent to the address your account used. It is sent automatically; if that is not possible, your concierge sends it personally.",
 ];
 
 function DeleteAccountPage() {
@@ -88,7 +88,7 @@ function DeleteAccountPage() {
           {Object.values(KEEP_REASONS).map((x) => <li key={x}>{x}</li>)}
         </ul>
         <p className="mt-4 leading-relaxed text-navy/80">
-          The reason is recorded with your request and named in your confirmation email. Golden Key Concierge manually reviews retained documents and deletes them manually when the documented reason for retention no longer applies. Deletion is not automatic.
+          The reason is recorded with your request and named in your confirmation email. Golden Key Concierge reviews retained documents and deletes them by hand when the documented reason for retention no longer applies; deletion is not automatic.
         </p>
       </section>
 

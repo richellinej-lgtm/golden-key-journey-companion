@@ -25,6 +25,7 @@ export const KEPT_ITEMS = [
 export const NOT_REMOVED_AT_ONCE = [
   "Backups. Our hosting provider takes a daily backup of the database. Details we have deleted can remain in a backup until that backup expires, which the provider's documentation gives as about 14 days.",
   "Security logs. The hosting provider's logs of sign-ins and requests hold IP addresses, browser or device descriptions and account numbers. We cannot erase them for one person. They expire on the provider's own schedule; the provider does not publish a period for them, so we cannot state one.",
+  "Email records. Our hosting provider keeps a record of each email we sent you (your address, the kind of email, the time and whether it was handed to the mail service), including the confirmation of your deletion. Deleting your account does not automatically remove these provider-held records. Our team can look back 14 days in this history; that is only how far we can see. The provider does not publish how long it keeps its own copy, so we cannot state a period.",
   "Emails and WhatsApp conversations with your concierge. They are held outside the app and are not removed by an account deletion. Write to us if you have a question about them.",
 ];
 
@@ -48,7 +49,7 @@ export function canCompleteDeletion(deleteDocuments: boolean, keepReason: unknow
 /** The confirmation sent to the client's own address once the deletion is completed. */
 export function deletionConfirmationEmail(completedOn: string, keptReason: KeepReason | null) {
   const kept = keptReason
-    ? `\n\nSome booking documents of your journey are kept for the following reason: ${KEEP_REASONS[keptReason].toLowerCase()}. Golden Key Concierge manually reviews them and deletes them manually when the documented reason for retention no longer applies; deletion is not automatic.`
+    ? `\n\nSome booking documents of your journey are kept for the following reason: ${KEEP_REASONS[keptReason].toLowerCase()}. Golden Key Concierge reviews them and deletes them by hand when the documented reason for retention no longer applies; deletion is not automatic.`
     : "";
   return {
     subject: "Your Golden Key Privé account has been deleted",

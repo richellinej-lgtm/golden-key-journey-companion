@@ -26,7 +26,7 @@ describe("account deletion requests", () => {
     expect(deletionConfirmationEmail("27 December 2026", null).body).not.toContain("documents of your journey are kept");
     const body = deletionConfirmationEmail("27 December 2026", "dispute").body;
     expect(body).toContain("open dispute, claim or refund");
-    expect(body).toContain("deletes them manually");
+    expect(body).toContain("deletes them by hand");
     expect(body).toContain("deletion is not automatic");
   });
   it("asks for the password again when the server did not see a recent confirmation", () => {
