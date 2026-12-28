@@ -588,6 +588,7 @@ export type Database = {
           end_date: string | null
           id: string
           is_template: boolean
+          is_test: boolean
           itinerary_notified_at: string | null
           start_date: string | null
           status: Database["public"]["Enums"]["trip_status"]
@@ -606,6 +607,7 @@ export type Database = {
           end_date?: string | null
           id?: string
           is_template?: boolean
+          is_test?: boolean
           itinerary_notified_at?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["trip_status"]
@@ -623,6 +625,7 @@ export type Database = {
           end_date?: string | null
           id?: string
           is_template?: boolean
+          is_test?: boolean
           itinerary_notified_at?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["trip_status"]

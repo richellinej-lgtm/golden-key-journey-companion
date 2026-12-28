@@ -5,7 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { sendTemplateEmail } from "./email-templates/send-email";
 import { BRAND } from "./email-templates/layout";
 import {
-  EMAIL_TEST_MODE, accessOpen, isRecent, itineraryCooldownLeft, mayEmail, paymentRecipient, shouldNote,
+  accessOpen, isRecent, itineraryCooldownLeft, mayDeliver, mayEmail, paymentRecipient, shouldNote,
   type EmailKind, type EmailOutcome, type EmailResult,
 } from "./client-emails";
 
@@ -43,7 +43,7 @@ export async function deliverWithReason(
   };
   if (!to) return skipped("not_eligible", "no_address");
   if (!mayEmail(to, false)) return skipped("not_eligible", "address_not_usable");
-  if (!mayEmail(to)) return EMAIL_TEST_MODE ? skipped("test_mode", "address_not_on_test_list") : skipped("not_eligible", "address_not_usable");
+  if (!mayDeliver(template, to)) return skipped("test_mode", "email_not_switched_on");
   const send = () =>
     sendTemplateEmail(template, to, { templateData: opts.data, idempotencyKey: opts.key, ...(opts.essential ? { essential: true } : {}) });
   try {

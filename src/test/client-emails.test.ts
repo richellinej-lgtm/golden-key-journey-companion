@@ -1,11 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { EMAIL_TEST_MODE, accessOpen, businessDay, businessToday, isRecent, itineraryCooldownLeft, mayEmail, outcomeMessage, paymentRecipient, shouldNote } from "@/lib/client-emails";
+import { EMAIL_LIVE, TEMPLATE_SWITCH, accessOpen, businessDay, businessToday, isRecent, itineraryCooldownLeft, mayDeliver, mayEmail, outcomeMessage, paymentRecipient, shouldNote } from "@/lib/client-emails";
 
 const open = { published: true, template: false, linked: true, enabled: true, status: "auto" as const, depositMet: true };
 
 describe("automated client emails", () => {
-  it("stays in test mode until the owner approves going live", () => {
-    expect(EMAIL_TEST_MODE).toBe(true);
+  it("keeps all six production emails switched off until the owner approves each one", () => {
+    expect(EMAIL_LIVE).toEqual({ welcome: false, payment: false, access: false, itinerary: false, request: false, deletion: false });
+    for (const template of Object.keys(TEMPLATE_SWITCH)) {
+      expect(mayDeliver(template, "a.real.client@example.com")).toBe(false);
+      expect(mayDeliver(template, "richellinej+emailtest@gmail.com")).toBe(true);
+    }
+  });
+  it("switching one email on does not switch on any other", () => {
+    const live = { ...EMAIL_LIVE, payment: true };
+    expect(mayDeliver("payment-confirmation", "a.real.client@example.com", live)).toBe(true);
+    for (const template of ["welcome", "access-activated", "itinerary-update", "request-acknowledgement", "deletion-confirmation"]) {
+      expect(mayDeliver(template, "a.real.client@example.com", live)).toBe(false);
+    }
+  });
+  it("has a switch for each of the six emails and sends no unlisted email to clients", () => {
+    expect(new Set(Object.values(TEMPLATE_SWITCH))).toEqual(new Set(Object.keys(EMAIL_LIVE)));
+    const allOn = { welcome: true, payment: true, access: true, itinerary: true, request: true, deletion: true };
+    expect(mayDeliver("some-other-email", "a.real.client@example.com", allOn)).toBe(false);
+    expect(mayDeliver("payment-confirmation", "deleted-1@deleted.invalid", allOn)).toBe(false);
   });
   it("writes down every email held back in test mode or blocked, so none is missed silently", () => {
     for (const kind of ["welcome", "payment", "access", "itinerary", "request"] as const) {

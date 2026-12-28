@@ -196,7 +196,7 @@ function Deletions() {
                 <DialogTitle className="font-serif text-2xl">Send the confirmation</DialogTitle>
                 <DialogDescription>
                   <span className="font-medium text-foreground">No confirmation email has been sent yet.</span>{" "}
-                  {confirm.why === "test_mode" ? "Test mode is on and this address is not on the approved test list. " : confirm.why === "suppressed" ? "This address has unsubscribed or bounced. " : "The automatic email could not be sent. "}
+                  {confirm.why === "test_mode" ? "Deletion confirmations are not switched on yet and this address is not on the approved test list. " : confirm.why === "suppressed" ? "This address has unsubscribed or bounced. " : "The automatic email could not be sent. "}
                   The account is deleted. Confirm it to the client at <span className="break-all font-medium text-foreground">{confirm.email}</span>. This address is not stored: once you close this window it is no longer shown.
                 </DialogDescription>
               </DialogHeader>

@@ -1,15 +1,49 @@
 /** Rules for the automated client emails. Shared by the server (which decides) and the screens (which only display). */
 
-/** While true, only the approved fictional addresses below receive an automated email; everyone else is skipped. */
-export const EMAIL_TEST_MODE = true;
+/** The six automated emails, each with its own switch. */
+export type EmailSwitch = "welcome" | "payment" | "access" | "itinerary" | "request" | "deletion";
+/**
+ * One switch per automated email. While a switch is false, that email reaches only the approved test addresses below
+ * and every other client is skipped. A switch is turned on only after the owner approves that email for production.
+ */
+export const EMAIL_LIVE: Readonly<Record<EmailSwitch, boolean>> = {
+  welcome: false,
+  payment: false,
+  access: false,
+  itinerary: false,
+  request: false,
+  deletion: false,
+};
+export const EMAIL_SWITCH_LABEL: Record<EmailSwitch, string> = {
+  payment: "Payment confirmation",
+  deletion: "Account deletion confirmation",
+  welcome: "Welcome",
+  request: "Request acknowledgement",
+  access: "Journey access",
+  itinerary: "Itinerary update",
+};
+/** Which switch governs which email template. A template that is not listed is never sent to clients. */
+export const TEMPLATE_SWITCH: Readonly<Record<string, EmailSwitch>> = {
+  welcome: "welcome",
+  "payment-confirmation": "payment",
+  "access-activated": "access",
+  "itinerary-update": "itinerary",
+  "request-acknowledgement": "request",
+  "deletion-confirmation": "deletion",
+};
 /** Fictional accounts the owner approved for email testing. */
 export const EMAIL_TEST_ALLOWLIST: readonly string[] = ["richellinej+emailtest@gmail.com", "richellinej+deletiontest@gmail.com"];
 
 /** Whether an address may receive an automated email. */
-export function mayEmail(address: string | null | undefined, testMode: boolean = EMAIL_TEST_MODE): boolean {
+export function mayEmail(address: string | null | undefined, testMode: boolean = true): boolean {
   const a = (address ?? "").trim().toLowerCase();
   if (!a.includes("@") || a.endsWith("@deleted.invalid")) return false;
   return !testMode || EMAIL_TEST_ALLOWLIST.includes(a);
+}
+/** Whether this email may go to this address: always to an approved test address, to anyone else only once its switch is on. */
+export function mayDeliver(template: string, address: string | null | undefined, live: Readonly<Record<EmailSwitch, boolean>> = EMAIL_LIVE): boolean {
+  const kind = TEMPLATE_SWITCH[template];
+  return mayEmail(address, !(kind !== undefined && live[kind]));
 }
 
 /** Dates the business states to clients (payment received, account deleted) are calendar days in this zone, not the server's or the browser's. */
@@ -64,7 +98,7 @@ export const EMAIL_KIND_LABEL: Record<EmailKind, string> = {
   request: "Request acknowledgement",
 };
 export const NOTICE_REASON: Record<string, string> = {
-  test_mode: "Held back: test mode",
+  test_mode: "Held back: this email is not switched on yet",
   suppressed: "Not sent: the client unsubscribed or their address bounced",
   failed: "Not sent: the email service reported a fault",
 };
@@ -84,7 +118,7 @@ export function outcomeMessage(kind: string, r: EmailResult): { tone: "success" 
     case "sent":
       return { tone: "success", text: `${kind} email sent to ${r.name}.` };
     case "test_mode":
-      return { tone: "info", text: `Test mode: no ${kind.toLowerCase()} email was sent to ${r.name}.` };
+      return { tone: "info", text: `Not switched on yet: no ${kind.toLowerCase()} email was sent to ${r.name}.` };
     case "suppressed":
       return { tone: "error", text: `${r.name} has unsubscribed or their address bounced, so no ${kind.toLowerCase()} email was sent.` };
     case "failed":

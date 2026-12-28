@@ -14,6 +14,7 @@ export async function duplicateTrip(id: string, opts: { asTemplate?: boolean; ti
       title: opts.title ?? `${src.title} (copy)`,
       status: "draft",
       is_template: opts.asTemplate ?? false,
+      is_test: false,
     })
     .select()
     .single();

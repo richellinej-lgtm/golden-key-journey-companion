@@ -9,7 +9,7 @@ import { tripDetailQuery, openDocument } from "@/lib/trip-queries";
 import { duplicateTrip, removeTripDocument, removeUnusedPhotos, uploadTripFile } from "@/lib/admin-actions";
 import { meQuery } from "@/lib/session";
 import { travellerAccess, type AccessStatus } from "@/lib/access";
-import { EMAIL_TEST_MODE, businessDay, businessToday, outcomeMessage, type EmailResult } from "@/lib/client-emails";
+import { EMAIL_LIVE, businessDay, businessToday, outcomeMessage, type EmailResult } from "@/lib/client-emails";
 import { getItineraryAudience, notifyItineraryUpdate, sendAccessEmailsForTrip, sendPaymentEmails } from "@/lib/client-emails.functions";
 import { CANCEL_BLOCKER_MESSAGE, VOID_DETAIL_LABEL, VOID_REASON_LABEL, actorLabel, businessMoment, cancelBlocker, correctionPatch, isVoidReason, voidReasonPatch } from "@/lib/payment-records";
 import type { Tables } from "@/integrations/supabase/types";
@@ -381,7 +381,7 @@ function NotifyDialog({ tripId, open, onClose }: { tripId: string; open: boolean
             <ul className="mt-1 list-disc pl-5">{names.map((n) => <li key={n}>{n}</li>)}</ul>
             {who.data?.lastNotifiedAt && <p className="mt-2 text-muted-foreground">Last notified {businessDay(who.data.lastNotifiedAt)}.</p>}
             {wait > 0 && <p className="mt-2 text-destructive">Travellers were notified a moment ago. You can notify them again in {wait} min.</p>}
-            {EMAIL_TEST_MODE && <p className="mt-2 text-muted-foreground">Test mode is on: only the approved test address receives it.</p>}
+            {!EMAIL_LIVE.itinerary && <p className="mt-2 text-muted-foreground">Itinerary emails are not switched on yet: only the approved test address receives it.</p>}
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">No traveller can open this journey yet (it must be published, and their access open), so nobody would be emailed.</p>
@@ -812,7 +812,7 @@ function RecordPaymentDialog({ payment, travellers, ownerName, onClose, onSaved 
           ) : (
             <p className="text-xs text-muted-foreground">A payment confirmation is emailed to {ownerName ?? "the client this invoice belongs to"} only.</p>
           )}
-          {EMAIL_TEST_MODE && <p className="text-xs text-muted-foreground">Test mode is on: only the approved test address receives emails.</p>}
+          {!EMAIL_LIVE.payment && <p className="text-xs text-muted-foreground">Payment confirmations are not switched on yet: only the approved test address receives them.</p>}
           <Button type="submit" disabled={save.isPending} className="w-full bg-navy text-ivory">Save verified payment</Button>
         </form>
       </DialogContent>

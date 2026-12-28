@@ -51,6 +51,12 @@ export function outstanding(p: Pick<Payment, "amount" | "amount_paid" | "status"
   return p.status === "paid" || p.cancelled_at ? 0 : Math.max(0, Number(p.amount) - Number(p.amount_paid));
 }
 
+/** Invoices that count in business totals: those of fictional test journeys are left out. */
+export function businessInvoices<P extends { trip_id: string }>(invoices: readonly P[], journeys: readonly { id: string; is_test: boolean }[]): P[] {
+  const test = new Set(journeys.filter((j) => j.is_test).map((j) => j.id));
+  return invoices.filter((p) => !test.has(p.trip_id));
+}
+
 /** Group items by day, undated items last. */
 export function groupByDay(items: Item[]) {
   const map = new Map<string, Item[]>();

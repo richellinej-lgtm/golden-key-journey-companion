@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminHeader } from "@/components/gk/AdminHeader";
-import { daysUntil, fmtMoney, fmtRange, outstanding } from "@/lib/trip-utils";
+import { businessInvoices, daysUntil, fmtMoney, fmtRange, outstanding } from "@/lib/trip-utils";
 
 const overviewQuery = queryOptions({
   queryKey: ["admin", "overview"],
@@ -25,8 +25,9 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 
 function Overview() {
   const { data } = useSuspenseQuery(overviewQuery);
-  const upcoming = data.trips.filter((t) => (daysUntil(t.start_date) ?? -1) >= 0).slice(0, 5);
-  const due = data.payments.reduce((s, p) => s + outstanding(p), 0);
+  // Fictional test journeys and their invoices are left out of the business figures.
+  const upcoming = data.trips.filter((t) => !t.is_test && t.status !== "archived" && (daysUntil(t.start_date) ?? -1) >= 0).slice(0, 5);
+  const due = businessInvoices(data.payments, data.trips).reduce((s, p) => s + outstanding(p), 0);
   const stats = [
     ["Clients", data.clients.length],
     ["Active portals", data.clients.filter((c) => c.user_id).length],

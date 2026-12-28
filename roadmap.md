@@ -69,4 +69,9 @@
 - [x] Deletion confirmation: owner's retest at 22:51 UTC sent no automatic email (likely the live address still served the earlier version); diagnostic deletion at 22:57 UTC on the live site sent and recorded it automatically
 - [ ] Owner: one more live deletion to confirm the automatic confirmation from their side; payment, access and itinerary emails not yet repeated on the live site
 - [ ] Owner decisions pending (Files, client-emails/): production activation plan (staged, per-type switches), fictional records cleanup (hide now, remove later), fresh deep scan of the published version
+- [x] Staged activation plan and archiving approach approved by the owner 28 Dec 2026
+- [x] Live site tests with fictional records 28 Dec 2026 (23:10-23:11 UTC): journey access (first-time, once only), payment confirmation (USD 100 fictional payment on the shared EMAIL TEST invoice), itinerary update (second press blocked 15 min), automatic deletion confirmation (22:57 UTC); all in the delivery log
+- [x] Six separate email switches built, all off (EMAIL_LIVE); status list on Email activity; not published yet
+- [x] Five fictional journeys marked as test and archived, twelve fictional clients switched off; nothing deleted; overview totals leave test journeys out
+- [ ] Owner: approve publishing the switches (all off), then approve Stage 1 (payment and deletion confirmations)
 

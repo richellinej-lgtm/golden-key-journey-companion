@@ -77,8 +77,8 @@ function TripsAdmin() {
   );
 }
 
-function StatusBadge({ t }: { t: Pick<Trip, "status" | "is_template"> }) {
-  const label = t.is_template ? "Template" : t.status;
+function StatusBadge({ t }: { t: Pick<Trip, "status" | "is_template" | "is_test"> }) {
+  const label = t.is_template ? "Template" : t.is_test ? `Test · ${t.status}` : t.status;
   const cls = t.is_template ? "bg-navy text-ivory" : t.status === "published" ? "bg-champagne" : "border border-gold";
   return <span className={`eyebrow shrink-0 rounded-sm px-2 py-0.5 text-[0.55rem] ${cls}`}>{label}</span>;
 }
