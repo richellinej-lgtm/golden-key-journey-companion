@@ -50,8 +50,10 @@
 - [x] Phase 2a: six action email templates built (welcome, payment confirmation, access activated, itinerary update, request acknowledgement, deletion confirmation), previews in Files (client-emails/action-email-previews); nothing sends them yet, not published
 - [x] Phase 2b: design of the six emails and the unsubscribe arrangement approved by the owner 28 Dec 2026 (payment and deletion confirmations essential, no unsubscribe link)
 - [x] Phase 2c: triggers, payer choice, "Notify travellers" button, Email activity screen, test-only mode (only richellinej+emailtest@gmail.com), three "already informed" markers in the database (existing clients and travellers marked, other fields identical); 34 scenario checks with disposable records and 6 real test emails sent, all removed afterwards; not published
-- [ ] Phase 2 owner review: check the six test emails in the Gmail test inbox; approve the privacy and deletion wording (Files: client-emails/phase-2-privacy-and-deletion-wording.md); then approve publication in test-only mode
-- [ ] Administrator screens (payer choice, Notify travellers, Email activity, deletion) not clicked through yet: the preview sign-in available to me is a client account. Owner to try them in the preview, or approve an administrator test account; full deletion flow with an automatic confirmation needs a second approved fictional account
-- [ ] Open: requests sent from the Android app get no acknowledgement email yet; reset-password page shows "link has expired" for any refused password (fix offered, not approved)
+- [x] "Not sent" list for administrators (held back, blocked or failed emails), corrected password-page messages, request acknowledgement tested from the Experiences screen as the fictional Email Test client (28 Dec 2026); not published
+- [ ] Owner testing in the preview with fictional records: journey "EMAIL TEST — Sample Journey" (payment window, Notify travellers, Email activity) and the deletion test with "Golden Key Privé — Deletion Test" (richellinej+deletiontest@gmail.com)
+- [ ] After the owner's tests: remove "EMAIL TEST — Sample Journey", its invoice, "EMAIL TEST — Second Traveller" and any leftover Deletion Test record; take richellinej+deletiontest@gmail.com off the test list
+- [ ] Owner: approve the privacy and deletion wording (Files: client-emails/phase-2-privacy-and-deletion-wording.md), then approve publication in test-only mode
+- [ ] Phase 3 (planned, not built): acknowledge requests sent from the Android app with a background check and a per-request marker; no Android change
 - [ ] Phase 3 timed emails and Phase 4 go-live not started
 - [ ] User: exact Golden Key Concierge Google Reviews link (needed before Phase 3)
