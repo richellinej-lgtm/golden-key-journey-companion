@@ -381,6 +381,10 @@ export type Database = {
           reference: string | null
           verified_at: string
           verified_by: string | null
+          void_detail: string | null
+          void_reason: string | null
+          void_reason_at: string | null
+          void_reason_by: string | null
           voided_at: string | null
           voided_by: string | null
         }
@@ -394,6 +398,10 @@ export type Database = {
           reference?: string | null
           verified_at?: string
           verified_by?: string | null
+          void_detail?: string | null
+          void_reason?: string | null
+          void_reason_at?: string | null
+          void_reason_by?: string | null
           voided_at?: string | null
           voided_by?: string | null
         }
@@ -406,6 +414,10 @@ export type Database = {
           reference?: string | null
           verified_at?: string
           verified_by?: string | null
+          void_detail?: string | null
+          void_reason?: string | null
+          void_reason_at?: string | null
+          void_reason_by?: string | null
           voided_at?: string | null
           voided_by?: string | null
         }

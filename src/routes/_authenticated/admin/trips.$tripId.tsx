@@ -11,7 +11,7 @@ import { meQuery } from "@/lib/session";
 import { travellerAccess, type AccessStatus } from "@/lib/access";
 import { EMAIL_TEST_MODE, businessDay, businessToday, outcomeMessage, type EmailResult } from "@/lib/client-emails";
 import { getItineraryAudience, notifyItineraryUpdate, sendAccessEmailsForTrip, sendPaymentEmails } from "@/lib/client-emails.functions";
-import { actorLabel, businessMoment, correctionPatch } from "@/lib/payment-records";
+import { CANCEL_BLOCKER_MESSAGE, VOID_DETAIL_LABEL, VOID_REASON_LABEL, actorLabel, businessMoment, cancelBlocker, correctionPatch, isVoidReason, voidReasonPatch } from "@/lib/payment-records";
 import type { Tables } from "@/integrations/supabase/types";
 import { CATEGORIES, CATEGORY_LABEL, fmtDate, fmtMoney, fmtTime, type Item, type Payment, type Trip } from "@/lib/trip-utils";
 import { PRIVATE_PREFIX, PrivateImage } from "@/components/gk/PrivateImage";
@@ -505,6 +505,7 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
   const [f, setF] = useState(blank);
   const [recordFor, setRecordFor] = useState<Payment | null>(null);
   const [detailsFor, setDetailsFor] = useState<{ receipt: Receipt; currency: string; invoice: string } | null>(null);
+  const [voidFor, setVoidFor] = useState<{ receipt: Receipt; currency: string } | null>(null);
   const add = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("payments").insert({
@@ -532,16 +533,13 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
       return cancel;
     },
     onSuccess: (cancel) => { toast.success(cancel ? "Invoice cancelled. It no longer counts toward what is owed." : "Invoice restored"); void refresh(); },
-    onError: (_e, v) => toast.error(v.cancel ? "Void the payments recorded on this invoice first, then cancel it." : "Could not restore this invoice."),
+    onError: (_e, v) => toast.error(v.cancel ? "This invoice could not be cancelled. Every payment on it must first be accounted for as a refund or a correction." : "Could not restore this invoice."),
   });
-  const voidReceipt = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("payment_receipts").update({ voided_at: new Date().toISOString(), voided_by: me?.userId ?? null }).eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => { toast.success("Payment record voided"); void refresh(); },
-    onError: () => toast.error("Could not void this record."),
-  });
+  const cancelInvoice = (p: Payment, records: Receipt[]) => {
+    const blocker = cancelBlocker(records);
+    if (blocker) { toast.error(CANCEL_BLOCKER_MESSAGE[blocker]); return; }
+    if (confirm("Cancel this invoice? It stays on file with its payment records, stops counting toward what is owed and is hidden from clients. Cancelling does not refund anything or record a refund.")) setCancelled.mutate({ id: p.id, cancel: true });
+  };
   return (
     <Section title="Invoices & verified payments">
       <p className="-mt-3 mb-4 text-sm text-muted-foreground">Clients pay through the external Mercury link. Once the money has arrived, record it here — the amount paid and the traveller's access follow from these records.</p>
@@ -577,7 +575,7 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
                   {mine.length === 0 ? (
                     <Button size="icon" variant="ghost" aria-label={`Delete invoice ${p.description}`} onClick={() => confirm("Delete this unused invoice?") && del.mutate(p.id)}><Trash2 className="size-4" /></Button>
                   ) : !p.cancelled_at ? (
-                    <Button size="sm" variant="ghost" className="text-destructive" aria-label={`Cancel invoice ${p.description}`} onClick={() => confirm("Cancel this invoice? It stays on file with its payment records, stops counting toward what is owed and is hidden from clients.") && setCancelled.mutate({ id: p.id, cancel: true })}>Cancel invoice</Button>
+                    <Button size="sm" variant="ghost" className="text-destructive" aria-label={`Cancel invoice ${p.description}`} onClick={() => cancelInvoice(p, mine)}>Cancel invoice</Button>
                   ) : null}
                 </div>
               </div>
@@ -587,7 +585,13 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
                     <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className={r.voided_at ? "text-muted-foreground line-through" : ""}>{fmtDate(r.received_on, "d MMM yyyy")} · {fmtMoney(Number(r.amount), p.currency)}{r.reference ? ` · ${r.reference}` : ""}{r.note ? ` · ${r.note}` : ""}</span>
                       <button type="button" className="underline" aria-label={`Details and history of payment ${r.reference ?? ""}`.trim()} onClick={() => setDetailsFor({ receipt: r, currency: p.currency, invoice: p.description })}>Details &amp; history</button>
-                      {r.voided_at ? <span className="text-muted-foreground">voided</span> : <button className="text-destructive underline" onClick={() => confirm("Void this payment record? The invoice balance and the traveller's access will be recalculated.") && voidReceipt.mutate(r.id)}>Void</button>}
+                      {!r.voided_at ? (
+                        <button type="button" className="text-destructive underline" aria-label={`Void payment ${r.reference ?? ""}`.trim()} onClick={() => setVoidFor({ receipt: r, currency: p.currency })}>Void</button>
+                      ) : isVoidReason(r.void_reason) ? (
+                        <span className="text-muted-foreground">voided · {VOID_REASON_LABEL[r.void_reason].toLowerCase()}</span>
+                      ) : (
+                        <><span className="text-muted-foreground">voided · reason not recorded</span><button type="button" className="underline" aria-label={`Record why payment ${r.reference ?? ""} was voided`} onClick={() => setVoidFor({ receipt: r, currency: p.currency })}>Add reason</button></>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -610,8 +614,61 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
         <Button type="submit" className="bg-navy text-ivory sm:col-span-6">Add invoice</Button>
       </form>
       <RecordPaymentDialog payment={recordFor} travellers={travellers} ownerName={recordFor?.client_id ? nameOf(recordFor.client_id) : null} onClose={() => setRecordFor(null)} onSaved={() => { setRecordFor(null); void refresh(); }} />
+      <VoidPaymentDialog target={voidFor} onClose={() => setVoidFor(null)} onSaved={() => { setVoidFor(null); void refresh(); }} />
       <ReceiptDetailsDialog details={detailsFor} myId={me?.userId ?? null} onClose={() => setDetailsFor(null)} onSaved={(receipt) => { setDetailsFor((d) => (d ? { ...d, receipt } : d)); void refresh(); }} />
     </Section>
+  );
+}
+
+/** Voids a verified payment with the reason it no longer counts, or adds that reason to a payment voided without one. Voiding records what happened; it moves no money. */
+function VoidPaymentDialog({ target, onClose, onSaved }: { target: { receipt: Receipt; currency: string } | null; onClose: () => void; onSaved: () => void }) {
+  const r = target?.receipt ?? null;
+  const explainOnly = !!r?.voided_at;
+  const [f, setF] = useState({ reason: "", detail: "" });
+  const [shown, setShown] = useState<string | null>(null);
+  if ((r?.id ?? null) !== shown) {
+    setShown(r?.id ?? null);
+    setF({ reason: "", detail: "" });
+  }
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!r) return;
+      const patch = voidReasonPatch(f);
+      if (patch === "reason_required") throw new Error("Choose why this payment no longer counts.");
+      if (patch === "detail_required") throw new Error(f.reason === "refunded" ? "Enter the refund reference." : "Describe what was wrong.");
+      const { error } = await supabase.from("payment_receipts").update(explainOnly ? patch : { ...patch, voided_at: new Date().toISOString() }).eq("id", r.id);
+      if (error) throw new Error(explainOnly ? "Could not record the reason." : "Could not void this record.");
+    },
+    onSuccess: () => { toast.success(explainOnly ? "Reason recorded" : "Payment record voided"); onSaved(); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not void this record."),
+  });
+  return (
+    <Dialog open={!!r} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="font-serif text-2xl">{explainOnly ? "Why was this payment voided?" : "Void verified payment"}</DialogTitle>
+          <DialogDescription>
+            {r ? `${fmtMoney(Number(r.amount), target?.currency ?? "USD")} · ${r.reference ?? ""}. ` : ""}
+            {explainOnly ? "The reason is recorded once and cannot be changed afterwards." : "The invoice balance and the traveller's access will be recalculated. This only records what happened: it does not send or refund any money."}
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="vp-reason">Reason</Label>
+            <select id="vp-reason" required value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+              <option value="">Choose a reason</option>
+              <option value="refunded">{VOID_REASON_LABEL.refunded} (already refunded through Mercury)</option>
+              <option value="recorded_in_error">{VOID_REASON_LABEL.recorded_in_error} (the money was never received, or the entry was wrong)</option>
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="vp-detail">{isVoidReason(f.reason) ? VOID_DETAIL_LABEL[f.reason] : "Details"}</Label>
+            <Input id="vp-detail" required value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} />
+          </div>
+          <Button type="submit" disabled={save.isPending} className="bg-navy text-ivory">{explainOnly ? "Record reason" : "Void payment"}</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -666,7 +723,9 @@ function ReceiptDetailsDialog({ details, myId, onClose, onSaved }: {
               <div className="space-y-1 text-sm">
                 <p><span className="text-muted-foreground">Reference:</span> {r.reference || "—"}</p>
                 <p><span className="text-muted-foreground">Note:</span> {r.note || "—"}</p>
-                <p className="text-xs text-muted-foreground">A voided record can no longer be corrected.</p>
+                <p><span className="text-muted-foreground">Why it was voided:</span> {isVoidReason(r.void_reason) ? `${VOID_REASON_LABEL[r.void_reason]} — ${r.void_detail ?? ""}` : "not recorded"}</p>
+                {r.void_reason_at && <p className="text-xs text-muted-foreground">Reason recorded {businessMoment(r.void_reason_at)} by {actorLabel(r.void_reason_by, myId)}</p>}
+                <p className="text-xs text-muted-foreground">A voided record can no longer be corrected.{isVoidReason(r.void_reason) ? "" : " Close this window and use Add reason to record why it was voided."}</p>
               </div>
             ) : (
               <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-3">

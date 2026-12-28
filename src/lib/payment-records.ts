@@ -29,3 +29,40 @@ export function actorLabel(actorId: string | null, myId: string | null | undefin
   if (!actorId) return "not recorded";
   return actorId === myId ? "you" : "another administrator";
 }
+
+/** Why a verified payment was voided. Cancelling an invoice needs one of these on every voided payment. */
+export type VoidReason = "refunded" | "recorded_in_error";
+export const VOID_REASON_LABEL: Record<VoidReason, string> = {
+  refunded: "Refunded to the client",
+  recorded_in_error: "Recorded in error",
+};
+/** What the detail field must hold for each reason. */
+export const VOID_DETAIL_LABEL: Record<VoidReason, string> = {
+  refunded: "Refund reference (Mercury)",
+  recorded_in_error: "What was wrong",
+};
+export function isVoidReason(v: string | null | undefined): v is VoidReason {
+  return v === "refunded" || v === "recorded_in_error";
+}
+
+/** The reason an administrator gives when voiding: both the reason and its detail are required. */
+export function voidReasonPatch(form: { reason: string; detail: string }): { void_reason: VoidReason; void_detail: string } | "reason_required" | "detail_required" {
+  if (!isVoidReason(form.reason)) return "reason_required";
+  const detail = form.detail.trim();
+  if (!detail) return "detail_required";
+  return { void_reason: form.reason, void_detail: detail };
+}
+
+/**
+ * Why an invoice cannot be cancelled yet: it still holds verified money ("verified"),
+ * or a payment was voided without saying whether it was refunded or a mistake ("unexplained").
+ */
+export function cancelBlocker(records: { voided_at: string | null; void_reason: string | null }[]): "verified" | "unexplained" | null {
+  if (records.some((r) => !r.voided_at)) return "verified";
+  if (records.some((r) => !r.void_reason)) return "unexplained";
+  return null;
+}
+export const CANCEL_BLOCKER_MESSAGE: Record<"verified" | "unexplained", string> = {
+  verified: "This invoice still holds verified payments. Account for each one first: void it as refunded or as recorded in error.",
+  unexplained: "A payment on this invoice was voided without a reason. Record whether it was refunded or recorded in error first.",
+};
