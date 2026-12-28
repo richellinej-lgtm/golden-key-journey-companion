@@ -11,6 +11,8 @@ import { meQuery } from "@/lib/session";
 import { travellerAccess, type AccessStatus } from "@/lib/access";
 import { EMAIL_TEST_MODE, businessDay, businessToday, outcomeMessage, type EmailResult } from "@/lib/client-emails";
 import { getItineraryAudience, notifyItineraryUpdate, sendAccessEmailsForTrip, sendPaymentEmails } from "@/lib/client-emails.functions";
+import { actorLabel, businessMoment, correctionPatch } from "@/lib/payment-records";
+import type { Tables } from "@/integrations/supabase/types";
 import { CATEGORIES, CATEGORY_LABEL, fmtDate, fmtMoney, fmtTime, type Item, type Payment, type Trip } from "@/lib/trip-utils";
 import { PRIVATE_PREFIX, PrivateImage } from "@/components/gk/PrivateImage";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,16 @@ const assignmentsQuery = (tripId: string) =>
   queryOptions({
     queryKey: ["admin", "assign", tripId],
     queryFn: async () => (await supabase.from("trip_clients").select("client_id, access_status").eq("trip_id", tripId)).data ?? [],
+  });
+type Receipt = Tables<"payment_receipts">;
+const receiptChangesQuery = (receiptId: string) =>
+  queryOptions({
+    queryKey: ["admin", "receipt-changes", receiptId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("payment_receipt_changes").select("id, field, old_value, new_value, changed_by, changed_at").eq("receipt_id", receiptId).order("changed_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
   });
 const receiptsQuery = (tripId: string) =>
   queryOptions({
@@ -491,6 +503,7 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
   const blank = { description: "", amount: 0, currency: "USD", due_date: "", payment_link: "", client_id: "" };
   const [f, setF] = useState(blank);
   const [recordFor, setRecordFor] = useState<Payment | null>(null);
+  const [detailsFor, setDetailsFor] = useState<{ receipt: Receipt; currency: string; invoice: string } | null>(null);
   const add = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("payments").insert({
@@ -551,6 +564,7 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
                   {mine.map((r) => (
                     <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className={r.voided_at ? "text-muted-foreground line-through" : ""}>{fmtDate(r.received_on, "d MMM yyyy")} · {fmtMoney(Number(r.amount), p.currency)}{r.reference ? ` · ${r.reference}` : ""}{r.note ? ` · ${r.note}` : ""}</span>
+                      <button type="button" className="underline" aria-label={`Details and history of payment ${r.reference ?? ""}`.trim()} onClick={() => setDetailsFor({ receipt: r, currency: p.currency, invoice: p.description })}>Details &amp; history</button>
                       {r.voided_at ? <span className="text-muted-foreground">voided</span> : <button className="text-destructive underline" onClick={() => confirm("Void this payment record? The invoice balance and the traveller's access will be recalculated.") && voidReceipt.mutate(r.id)}>Void</button>}
                     </li>
                   ))}
@@ -574,7 +588,94 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
         <Button type="submit" className="bg-navy text-ivory sm:col-span-6">Add invoice</Button>
       </form>
       <RecordPaymentDialog payment={recordFor} travellers={travellers} ownerName={recordFor?.client_id ? nameOf(recordFor.client_id) : null} onClose={() => setRecordFor(null)} onSaved={() => { setRecordFor(null); void refresh(); }} />
+      <ReceiptDetailsDialog details={detailsFor} myId={me?.userId ?? null} onClose={() => setDetailsFor(null)} onSaved={(receipt) => { setDetailsFor((d) => (d ? { ...d, receipt } : d)); void refresh(); }} />
     </Section>
+  );
+}
+
+/** Administrator-only: verification details of one payment record, correction of its reference and note, and the history of those corrections. */
+function ReceiptDetailsDialog({ details, myId, onClose, onSaved }: {
+  details: { receipt: Receipt; currency: string; invoice: string } | null; myId: string | null; onClose: () => void; onSaved: (r: Receipt) => void;
+}) {
+  const r = details?.receipt ?? null;
+  const qc = useQueryClient();
+  const [f, setF] = useState({ reference: "", note: "" });
+  const [shown, setShown] = useState<string | null>(null);
+  if ((r?.id ?? null) !== shown) {
+    setShown(r?.id ?? null);
+    setF({ reference: r?.reference ?? "", note: r?.note ?? "" });
+  }
+  const changes = useQuery({ ...receiptChangesQuery(r?.id ?? ""), enabled: !!r });
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!r) return null;
+      const patch = correctionPatch(r, f);
+      if (patch === "reference_required") throw new Error("Enter the Mercury reference.");
+      if (patch === "empty") throw new Error("Nothing was changed.");
+      const { data, error } = await supabase.from("payment_receipts").update(patch).eq("id", r.id).select("*").single();
+      if (error) throw new Error("Could not save the correction.");
+      return data;
+    },
+    onSuccess: (saved) => {
+      if (!saved) return;
+      toast.success("Correction saved and added to the history");
+      void qc.invalidateQueries({ queryKey: ["admin", "receipt-changes", saved.id] });
+      onSaved(saved);
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not save the correction."),
+  });
+  const label = (field: string) => (field === "reference" ? "Reference" : "Note");
+  return (
+    <Dialog open={!!r} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-2xl">Payment record</DialogTitle>
+          <DialogDescription>{details?.invoice}. The amount, date and verification details are fixed; to change them, void this record and record a new one.</DialogDescription>
+        </DialogHeader>
+        {r && (
+          <div className="space-y-5">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm" data-testid="receipt-facts">
+              <dt className="text-muted-foreground">Amount</dt><dd>{fmtMoney(Number(r.amount), details?.currency ?? "USD")}</dd>
+              <dt className="text-muted-foreground">Received</dt><dd>{fmtDate(r.received_on, "d MMMM yyyy")}</dd>
+              <dt className="text-muted-foreground">Verified</dt><dd>{businessMoment(r.verified_at)} by {actorLabel(r.verified_by, myId)}</dd>
+              {r.voided_at && (<><dt className="text-muted-foreground">Voided</dt><dd>{businessMoment(r.voided_at)} by {actorLabel(r.voided_by, myId)}</dd></>)}
+            </dl>
+            {r.voided_at ? (
+              <div className="space-y-1 text-sm">
+                <p><span className="text-muted-foreground">Reference:</span> {r.reference || "—"}</p>
+                <p><span className="text-muted-foreground">Note:</span> {r.note || "—"}</p>
+                <p className="text-xs text-muted-foreground">A voided record can no longer be corrected.</p>
+              </div>
+            ) : (
+              <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-3">
+                <div className="space-y-1.5"><Label htmlFor="rd-ref">Mercury reference</Label><Input id="rd-ref" required value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} /></div>
+                <div className="space-y-1.5"><Label htmlFor="rd-note">Note</Label><Input id="rd-note" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></div>
+                <Button type="submit" disabled={save.isPending} className="bg-navy text-ivory">Save correction</Button>
+              </form>
+            )}
+            <div>
+              <h3 className="eyebrow mb-2 text-[0.6rem]">Correction history</h3>
+              {changes.isError ? (
+                <p className="text-sm text-destructive">The history could not be loaded.</p>
+              ) : changes.isPending ? (
+                <p className="text-sm text-muted-foreground">Loading…</p>
+              ) : changes.data.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No corrections have been made to this record.</p>
+              ) : (
+                <ul className="space-y-2 text-sm" data-testid="receipt-history">
+                  {changes.data.map((c) => (
+                    <li key={c.id} className="border-l border-gold/50 pl-3">
+                      <p>{label(c.field)} changed from “{c.old_value || "empty"}” to “{c.new_value || "empty"}”</p>
+                      <p className="text-xs text-muted-foreground">{businessMoment(c.changed_at)} · by {actorLabel(c.changed_by, myId)}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
