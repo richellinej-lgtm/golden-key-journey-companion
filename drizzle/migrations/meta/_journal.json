@@ -127,6 +127,13 @@
       "when": 1798490059653,
       "tag": "0017_client_linking_requires_proven_signin",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798491188670,
+      "tag": "0018_payment_receipt_verification_protected",
+      "breakpoints": true
     }
   ]
 }
