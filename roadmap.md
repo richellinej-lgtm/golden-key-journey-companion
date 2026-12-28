@@ -47,5 +47,9 @@
 - [x] Phase 1c publish: published 27 Dec 2026, email setup complete, branded sign-in emails active for all accounts
 - [ ] Phase 1c test: invitation and reset emails logged as sent and received (owner approved branding); richellinej+emailtest@gmail.com activated and linked. Still open in the records: reset link not yet used, no password sign-in recorded after 23:38 UTC. Deep security scan started 27 Dec 2026, findings to report
 - [ ] Privacy policy addition naming the email delivery service, for approval
-- [ ] Phase 2 plan written for approval (.lovable/plan.md); not built. Phase 3 timed emails and Phase 4 go-live not started
+- [x] Phase 2 plan approved 27 Dec 2026 (.lovable/plan/)
+- [x] Phase 2a: six action email templates built (welcome, payment confirmation, access activated, itinerary update, request acknowledgement, deletion confirmation), previews in Files (client-emails/action-email-previews); nothing sends them yet, not published
+- [ ] Phase 2b (owner): approve wording and design; decide the unsubscribe link proposal; approve the deletion-page and privacy wording changes
+- [ ] Phase 2c-2d: triggers, admin screens, test-only mode, then publish in test-only mode and test with fictional records (each needs the step before it)
+- [ ] Phase 3 timed emails and Phase 4 go-live not started
 - [ ] User: exact Golden Key Concierge Google Reviews link (needed before Phase 3)

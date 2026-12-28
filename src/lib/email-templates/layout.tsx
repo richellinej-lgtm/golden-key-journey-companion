@@ -77,6 +77,25 @@ export const Action = ({ href, label }: { href: string; label: string }) => (
   </>
 )
 
+/** Label and value rows for a payment, journey or request summary. Empty values are left out. */
+export const Details = ({ rows }: { rows: Array<[string, string | undefined | null]> }) => {
+  const shown = rows.filter((r): r is [string, string] => Boolean(r[1]))
+  if (!shown.length) return null
+  return (
+    <Section style={details}>
+      {shown.map(([label, value]) => (
+        <Text key={label} style={detailRow}>
+          <span style={detailLabel}>{label}</span>
+          <br />
+          {value}
+        </Text>
+      ))}
+    </Section>
+  )
+}
+
+export const greeting = (name?: string) => (name ? `Dear ${name},` : 'Dear guest,')
+
 export const Code = ({ children }: { children: React.ReactNode }) => <Text style={code}>{children}</Text>
 
 const main = { backgroundColor: '#ffffff', fontFamily: SANS, margin: '0', padding: '24px 0' }
@@ -92,6 +111,9 @@ const note = { color: MUTED, fontSize: '13px', lineHeight: '1.6', margin: '0 0 1
 const buttonWrap = { margin: '10px 0 26px', textAlign: 'center' as const }
 const button = { backgroundColor: GOLD, borderRadius: '2px', color: NAVY, display: 'inline-block', fontFamily: SANS, fontSize: '14px', fontWeight: 600, letterSpacing: '1.5px', padding: '15px 30px', textDecoration: 'none', textTransform: 'uppercase' as const }
 const plainLink = { color: INK, textDecoration: 'underline', wordBreak: 'break-all' as const }
+const details = { backgroundColor: '#ffffff', border: `1px solid ${CHAMPAGNE}`, borderLeft: `3px solid ${GOLD}`, margin: '4px 0 24px', padding: '16px 18px 4px' }
+const detailRow = { color: INK, fontSize: '16px', lineHeight: '1.5', margin: '0 0 12px' }
+const detailLabel = { color: MUTED, fontSize: '11px', letterSpacing: '1.5px', textTransform: 'uppercase' as const }
 const code = { backgroundColor: '#ffffff', border: `1px solid ${GOLD}`, color: INK, fontFamily: SERIF, fontSize: '34px', letterSpacing: '8px', margin: '6px 0 24px', padding: '16px 8px', textAlign: 'center' as const }
 const footer = { backgroundColor: NAVY, padding: '26px 24px 24px', textAlign: 'center' as const }
 const tagline = { color: GOLD, fontFamily: SERIF, fontSize: '19px', fontStyle: 'italic' as const, margin: '0 0 14px', textAlign: 'center' as const }
