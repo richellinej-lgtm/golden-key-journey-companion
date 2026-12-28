@@ -47,8 +47,8 @@ export function isPastTrip(t: Pick<Trip, "start_date" | "end_date">, today: Date
   return differenceInCalendarDays(parseISO(end), today) < 0;
 }
 
-export function outstanding(p: Pick<Payment, "amount" | "amount_paid" | "status">) {
-  return p.status === "paid" ? 0 : Math.max(0, Number(p.amount) - Number(p.amount_paid));
+export function outstanding(p: Pick<Payment, "amount" | "amount_paid" | "status"> & { cancelled_at?: string | null }) {
+  return p.status === "paid" || p.cancelled_at ? 0 : Math.max(0, Number(p.amount) - Number(p.amount_paid));
 }
 
 /** Group items by day, undated items last. */

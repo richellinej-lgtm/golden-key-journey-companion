@@ -16,11 +16,13 @@ const ICON: Record<Category, typeof Plane> = {
 };
 
 export function TripView({
-  trip, items, payments, docs, clientName, preview = false,
+  trip, items, payments: allPayments, docs, clientName, preview = false,
 }: { trip: Trip; items: Item[]; payments: Payment[]; docs: Doc[]; clientName?: string | undefined; preview?: boolean }) {
   const d = daysUntil(trip.start_date);
   const wa = whatsappLink(trip.concierge_whatsapp, `Hello ${trip.concierge_name ?? ""}, regarding my journey "${trip.title}"…`);
   const by = (cats: Category[]) => items.filter((i) => cats.includes(i.category));
+  // Clients never receive cancelled invoices; the administrator preview does, so leave them out here too.
+  const payments = allPayments.filter((p) => !p.cancelled_at);
   const due = payments.reduce((s, p) => s + outstanding(p), 0);
   const currency = payments[0]?.currency ?? "USD";
 

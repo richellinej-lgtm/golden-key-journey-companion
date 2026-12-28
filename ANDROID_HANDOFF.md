@@ -35,6 +35,9 @@ files, so no app change is needed; a signed-URL request for a removed file is re
    (access may have been revoked while the screen was open).
 4. Payment status is read-only for clients. `payments.amount_paid` and `payments.status` are
    calculated from administrator-verified records; clients cannot read those records.
+   Cancelled invoices (`payments.cancelled_at` set by an administrator on the website) are never
+   returned to clients and are left out of `my_locked_trips()` amounts, so the app needs no change:
+   keep listing whatever `payments` returns. Never write `cancelled_at` or delete invoices from the app.
 
 ## Staying in step with administrator changes
 

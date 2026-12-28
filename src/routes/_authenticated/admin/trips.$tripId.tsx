@@ -101,6 +101,7 @@ function Editor() {
   const del = useMutation({
     mutationFn: async () => { const { error } = await supabase.from("trips").delete().eq("id", tripId); if (error) throw error; },
     onSuccess: async () => { await refresh(); navigate({ to: "/admin/trips" }); },
+    onError: () => toast.error("This journey could not be deleted. A journey with recorded payments is kept on file: archive it instead."),
   });
   const tpl = useMutation({
     mutationFn: () => duplicateTrip(tripId, { asTemplate: true, title: `Template · ${trip.title}` }),
@@ -521,7 +522,17 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
   });
   const del = useMutation({
     mutationFn: async (id: string) => { const { error } = await supabase.from("payments").delete().eq("id", id); if (error) throw error; },
-    onSuccess: () => refresh(),
+    onSuccess: () => { toast.success("Invoice deleted"); void refresh(); },
+    onError: () => toast.error("This invoice has payment records and cannot be deleted. Cancel it instead."),
+  });
+  const setCancelled = useMutation({
+    mutationFn: async ({ id, cancel }: { id: string; cancel: boolean }) => {
+      const { error } = await supabase.from("payments").update({ cancelled_at: cancel ? new Date().toISOString() : null }).eq("id", id);
+      if (error) throw error;
+      return cancel;
+    },
+    onSuccess: (cancel) => { toast.success(cancel ? "Invoice cancelled. It no longer counts toward what is owed." : "Invoice restored"); void refresh(); },
+    onError: (_e, v) => toast.error(v.cancel ? "Void the payments recorded on this invoice first, then cancel it." : "Could not restore this invoice."),
   });
   const voidReceipt = useMutation({
     mutationFn: async (id: string) => {
@@ -542,21 +553,32 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
             <li key={p.id} data-testid={`invoice-${p.id}`} className="py-4">
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{p.description}</p>
+                  <p className={`truncate font-medium ${p.cancelled_at ? "text-muted-foreground line-through" : ""}`}>{p.description}</p>
                   <p className="text-xs text-muted-foreground">
                     {nameOf(p.client_id)} · {fmtMoney(Number(p.amount_paid), p.currency)} verified of {fmtMoney(Number(p.amount), p.currency)}{p.payment_link ? " · link set" : " · no payment link"}
                   </p>
+                  {p.cancelled_at && <p className="text-xs text-muted-foreground">Cancelled {businessMoment(p.cancelled_at)} by {actorLabel(p.cancelled_by, me?.userId)} · kept on file, not counted toward what is owed, hidden from clients</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {settled ? (
+                  {p.cancelled_at ? (
+                    <span className="eyebrow rounded-sm bg-muted px-2 py-1 text-[0.55rem]">cancelled</span>
+                  ) : settled ? (
                     <span className="eyebrow rounded-sm bg-champagne px-2 py-1 text-[0.55rem]">{p.status}</span>
                   ) : (
                     <select aria-label="Invoice status" value={p.status} onChange={(e) => setOverdue.mutate({ id: p.id, status: e.target.value as "pending" | "overdue" })} className="rounded-md border border-input bg-background px-2 py-1.5 text-sm">
                       <option>pending</option><option>overdue</option>
                     </select>
                   )}
-                  <Button size="sm" variant="outline" onClick={() => setRecordFor(p)}><BadgeCheck className="size-4" />Record verified payment</Button>
-                  <Button size="icon" variant="ghost" aria-label={`Delete invoice ${p.description}`} onClick={() => confirm("Delete this invoice and its payment records?") && del.mutate(p.id)}><Trash2 className="size-4" /></Button>
+                  {p.cancelled_at ? (
+                    <Button size="sm" variant="outline" onClick={() => setCancelled.mutate({ id: p.id, cancel: false })}>Restore invoice</Button>
+                  ) : (
+                    <Button size="sm" variant="outline" onClick={() => setRecordFor(p)}><BadgeCheck className="size-4" />Record verified payment</Button>
+                  )}
+                  {mine.length === 0 ? (
+                    <Button size="icon" variant="ghost" aria-label={`Delete invoice ${p.description}`} onClick={() => confirm("Delete this unused invoice?") && del.mutate(p.id)}><Trash2 className="size-4" /></Button>
+                  ) : !p.cancelled_at ? (
+                    <Button size="sm" variant="ghost" className="text-destructive" aria-label={`Cancel invoice ${p.description}`} onClick={() => confirm("Cancel this invoice? It stays on file with its payment records, stops counting toward what is owed and is hidden from clients.") && setCancelled.mutate({ id: p.id, cancel: true })}>Cancel invoice</Button>
+                  ) : null}
                 </div>
               </div>
               {mine.length > 0 && (

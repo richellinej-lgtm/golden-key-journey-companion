@@ -5,12 +5,13 @@ export type AccessState = "deactivated" | "revoked" | "granted" | "paid_in_full"
 /** Share of the amount owed that must be verified before a journey opens. */
 export const DEPOSIT_SHARE = 0.5;
 
-export type InvoiceLike = { client_id: string | null; amount: number | string; amount_paid: number | string; currency?: string };
+export type InvoiceLike = { client_id: string | null; amount: number | string; amount_paid: number | string; currency?: string; cancelled_at?: string | null };
 
-/** A traveller with invoices of their own is judged on those; otherwise on the shared booking invoices. */
+/** A traveller with invoices of their own is judged on those; otherwise on the shared booking invoices. Cancelled invoices never count. */
 export function applicableInvoices<T extends InvoiceLike>(invoices: T[], clientId: string): T[] {
-  const own = invoices.filter((i) => i.client_id === clientId);
-  return own.length ? own : invoices.filter((i) => i.client_id === null);
+  const live = invoices.filter((i) => !i.cancelled_at);
+  const own = live.filter((i) => i.client_id === clientId);
+  return own.length ? own : live.filter((i) => i.client_id === null);
 }
 
 export const ACCESS_LABEL: Record<AccessState, string> = {

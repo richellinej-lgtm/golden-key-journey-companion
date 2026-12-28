@@ -36,4 +36,15 @@ describe("journey access rule", () => {
     expect(check([inv(A, 1000, 1000)], A, "granted", false).canView).toBe(false);
   });
   it("reports the deposit still needed", () => expect(check([inv(A, 1000, 200)]).depositNeeded).toBe(300));
+  it("leaves cancelled invoices out of what is owed", () => {
+    const cancelled = { ...inv(A, 3000, 0), cancelled_at: "2026-12-28T00:00:00Z" };
+    const r = check([cancelled, inv(A, 1000, 500)]);
+    expect(r.due).toBe(1000);
+    expect(r.state).toBe("deposit");
+  });
+  it("falls back to the shared invoice when a traveller's own invoices are all cancelled", () => {
+    const cancelled = { ...inv(A, 3000, 0), cancelled_at: "2026-12-28T00:00:00Z" };
+    expect(check([cancelled, inv(null, 2000, 1000)]).state).toBe("deposit");
+    expect(check([cancelled]).canView).toBe(false);
+  });
 });

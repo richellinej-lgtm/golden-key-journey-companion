@@ -148,6 +148,13 @@
       "when": 1798491359087,
       "tag": "0020_payment_receipt_change_history_read_only",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798492218436,
+      "tag": "0021_invoice_deletion_protection_and_cancel",
+      "breakpoints": true
     }
   ]
 }

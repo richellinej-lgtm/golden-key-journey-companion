@@ -423,6 +423,8 @@ export type Database = {
         Row: {
           amount: number
           amount_paid: number
+          cancelled_at: string | null
+          cancelled_by: string | null
           client_id: string | null
           created_at: string
           currency: string
@@ -437,6 +439,8 @@ export type Database = {
         Insert: {
           amount?: number
           amount_paid?: number
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           client_id?: string | null
           created_at?: string
           currency?: string
@@ -450,6 +454,8 @@ export type Database = {
         Update: {
           amount?: number
           amount_paid?: number
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           client_id?: string | null
           created_at?: string
           currency?: string
@@ -643,6 +649,8 @@ export type Database = {
         Returns: {
           amount: number
           amount_paid: number
+          cancelled_at: string | null
+          cancelled_by: string | null
           client_id: string | null
           created_at: string
           currency: string
