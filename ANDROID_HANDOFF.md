@@ -18,6 +18,10 @@ Everything below follows the same rule automatically: `trips`, `itinerary_items`
 `trip_documents`, `payments` (own + shared invoices only), files in the private `trip-files`
 bucket (signed URLs), and inserts into `experience_requests`.
 
+A stored file is readable only while the journey still lists it (a `trip_documents` row, a
+reservation `image_url` or the journey `cover_image_url`). The app already requests only listed
+files, so no app change is needed; a signed-URL request for a removed file is refused.
+
 ## What the app should do
 
 1. Journeys list: `select * from trips where status = 'published' and is_template = false`.

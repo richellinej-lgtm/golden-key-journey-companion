@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { BadgeCheck, Eye, Mail, Plus, Trash2, Upload, Pencil, Copy, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { tripDetailQuery, openDocument } from "@/lib/trip-queries";
-import { duplicateTrip, removeUnusedPhotos, uploadTripFile } from "@/lib/admin-actions";
+import { duplicateTrip, removeTripDocument, removeUnusedPhotos, uploadTripFile } from "@/lib/admin-actions";
 import { meQuery } from "@/lib/session";
 import { travellerAccess, type AccessStatus } from "@/lib/access";
 import { EMAIL_TEST_MODE, businessDay, businessToday, outcomeMessage, type EmailResult } from "@/lib/client-emails";
@@ -446,11 +446,13 @@ function Documents({ tripId, docs }: { tripId: string; docs: { id: string; title
     onError: () => toast.error("Upload failed"),
   });
   const del = useMutation({
-    mutationFn: async (d: { id: string; storage_path: string }) => {
-      await supabase.storage.from("trip-files").remove([d.storage_path]);
-      await supabase.from("trip_documents").delete().eq("id", d.id);
+    mutationFn: (d: { id: string; storage_path: string }) => removeTripDocument(d),
+    onSuccess: (outcome) => {
+      if (outcome === "file_left") toast.error("The document was removed and travellers can no longer open it, but its stored file could not be erased.");
+      else toast.success("Document removed");
+      void refresh();
     },
-    onSuccess: () => refresh(),
+    onError: () => toast.error("The document could not be removed. Please try again."),
   });
   return (
     <Section title="Documents & confirmations">

@@ -53,3 +53,26 @@ export async function removeUnusedPhotos(values: (string | null | undefined)[]):
   if (error) { console.error(error); return 0; }
   return paths.length;
 }
+
+export type DocumentRemoval = "erased" | "kept_in_use" | "file_left";
+
+/**
+ * Removes a document from its journey first, which ends traveller access at once (files are readable only while listed),
+ * then erases the stored file unless another document still lists it. "file_left" means the stored copy could not be erased.
+ */
+export async function removeTripDocument(doc: { id: string; storage_path: string }): Promise<DocumentRemoval> {
+  const { error } = await supabase.from("trip_documents").delete().eq("id", doc.id);
+  if (error) throw error;
+  const { count, error: usedErr } = await supabase
+    .from("trip_documents")
+    .select("id", { count: "exact", head: true })
+    .eq("storage_path", doc.storage_path);
+  if (usedErr) { console.error(usedErr); return "file_left"; }
+  if ((count ?? 0) > 0) return "kept_in_use";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { error: fileErr } = await supabase.storage.from("trip-files").remove([doc.storage_path]);
+    if (!fileErr) return "erased";
+    console.error(fileErr);
+  }
+  return "file_left";
+}

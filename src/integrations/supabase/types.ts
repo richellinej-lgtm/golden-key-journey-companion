@@ -625,6 +625,7 @@ export type Database = {
         Args: { _client_id: string; _trip_id: string }
         Returns: boolean
       }
+      can_read_trip_file: { Args: { _name: string }; Returns: boolean }
       can_view_trip: { Args: { _trip_id: string }; Returns: boolean }
       complete_account_deletion: {
         Args: {
