@@ -27,14 +27,23 @@ function journeyDates(start: string | null, end: string | null): string | undefi
   return `${format(a, sameMonth ? "d" : a.getFullYear() === b.getFullYear() ? "d MMMM" : "d MMMM yyyy")} – ${format(b, "d MMMM yyyy")}`;
 }
 
-/** Sends one email, or says why not. Never throws: an email problem must not undo the action behind it. */
-export async function deliver(
+/**
+ * Sends one email, or says why not. Never throws: an email problem must not undo the action behind it.
+ * Every email that does not leave writes one line to the server log (template, key and reason, never the address),
+ * so a missing email can always be traced.
+ */
+export async function deliverWithReason(
   template: string,
   to: string | null,
   opts: { data: Record<string, unknown>; key: string; essential?: boolean },
-): Promise<EmailOutcome> {
-  if (!to || !mayEmail(to, false)) return "not_eligible";
-  if (!mayEmail(to)) return EMAIL_TEST_MODE ? "test_mode" : "not_eligible";
+): Promise<{ outcome: EmailOutcome; reason: string }> {
+  const skipped = (outcome: EmailOutcome, reason: string) => {
+    console.warn(`[client-email] ${template} ${opts.key} not sent: ${outcome} (${reason})`);
+    return { outcome, reason };
+  };
+  if (!to) return skipped("not_eligible", "no_address");
+  if (!mayEmail(to, false)) return skipped("not_eligible", "address_not_usable");
+  if (!mayEmail(to)) return EMAIL_TEST_MODE ? skipped("test_mode", "address_not_on_test_list") : skipped("not_eligible", "address_not_usable");
   const send = () =>
     sendTemplateEmail(template, to, { templateData: opts.data, idempotencyKey: opts.key, ...(opts.essential ? { essential: true } : {}) });
   try {
@@ -46,11 +55,21 @@ export async function deliver(
       if (!(error instanceof EmailAPIError) || !error.retryable || error.status === 429) throw error;
       result = await send();
     }
-    return result.sent ? "sent" : result.reason === "recipient_suppressed" ? "suppressed" : "failed";
+    if (result.sent) return { outcome: "sent", reason: "accepted" };
+    return result.reason === "recipient_suppressed" ? skipped("suppressed", "recipient_suppressed") : skipped("failed", `not_accepted_${result.reason}`);
   } catch (error) {
+    const reason = error instanceof EmailAPIError ? `${error.status} ${error.code ?? "no_code"}` : error instanceof Error ? error.name : "unknown_error";
     console.error(`[client-email] ${template} ${opts.key} failed:`, error instanceof EmailAPIError ? `${error.status} ${error.code ?? ""}` : error);
-    return "failed";
+    return { outcome: "failed", reason };
   }
+}
+
+export async function deliver(
+  template: string,
+  to: string | null,
+  opts: { data: Record<string, unknown>; key: string; essential?: boolean },
+): Promise<EmailOutcome> {
+  return (await deliverWithReason(template, to, opts)).outcome;
 }
 
 /** Writes down an email that was not sent, for the administrator's Email activity screen. No address or content is stored. */

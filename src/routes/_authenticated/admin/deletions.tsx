@@ -57,7 +57,7 @@ function Deletions() {
   const [withDocs, setWithDocs] = useState(true);
   const [note, setNote] = useState("");
   const [keepReason, setKeepReason] = useState<KeepReason | null>(null);
-  const [confirm, setConfirm] = useState<{ id: string; email: string; keptReason: KeepReason | null; why: EmailOutcome } | null>(null);
+  const [confirm, setConfirm] = useState<{ id: string; email: string; keptReason: KeepReason | null; why: EmailOutcome; reason: string } | null>(null);
 
   const done = () => { setTarget(null); setNote(""); setWithDocs(true); setKeepReason(null); void qc.invalidateQueries({ queryKey: ["admin"] }); };
 
@@ -68,7 +68,8 @@ function Deletions() {
       done();
       if (!r.ok) return;
       if (r.confirmation === "sent") toast.success("The confirmation email was sent to the client automatically.");
-      else if (r.confirmEmail) setConfirm({ id: v.requestId, email: r.confirmEmail, keptReason: v.keepReason ?? null, why: r.confirmation });
+      else if (r.confirmEmail) setConfirm({ id: v.requestId, email: r.confirmEmail, keptReason: v.keepReason ?? null, why: r.confirmation, reason: r.confirmationReason });
+      else if (r.confirmation !== "already") toast.error("No confirmation email was sent and the address could not be read. Please tell the client yourself.");
     },
     onError: () => toast.error("The deletion could not be completed."),
   });
@@ -194,7 +195,9 @@ function Deletions() {
               <DialogHeader>
                 <DialogTitle className="font-serif text-2xl">Send the confirmation</DialogTitle>
                 <DialogDescription>
-                  {confirm.why === "test_mode" ? "Test mode is on, so no automatic email was sent. " : confirm.why === "failed" || confirm.why === "suppressed" ? "The automatic confirmation email could not be sent. " : ""}The account is deleted. Confirm it to the client at <span className="break-all font-medium text-foreground">{confirm.email}</span>. This address is not stored: once you close this window it is no longer shown.
+                  <span className="font-medium text-foreground">No confirmation email has been sent yet.</span>{" "}
+                  {confirm.why === "test_mode" ? "Test mode is on and this address is not on the approved test list. " : confirm.why === "suppressed" ? "This address has unsubscribed or bounced. " : "The automatic email could not be sent. "}
+                  The account is deleted. Confirm it to the client at <span className="break-all font-medium text-foreground">{confirm.email}</span>. This address is not stored: once you close this window it is no longer shown.
                 </DialogDescription>
               </DialogHeader>
               <a
@@ -203,7 +206,8 @@ function Deletions() {
               >
                 Open the confirmation email
               </a>
-              <Button variant="outline" disabled={markSent.isPending} className="w-full" onClick={() => markSent.mutate(confirm.id)}>I have sent it</Button>
+              <Button variant="outline" disabled={markSent.isPending} className="w-full" onClick={() => markSent.mutate(confirm.id)}>I have sent it myself</Button>
+              <p className="text-xs text-muted-foreground">Press this only after your own email has left; it records the confirmation as sent. Reason noted: {confirm.reason || confirm.why}.</p>
             </>
           )}
         </DialogContent>
