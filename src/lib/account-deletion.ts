@@ -68,3 +68,13 @@ export function canRequestDeletion(latest: DeletionStatus | null, isAdmin: boole
   if (isAdmin) return false;
   return latest !== "pending" && latest !== "completed";
 }
+
+/** Minutes after confirming the password within which the database accepts a deletion request. */
+export const PASSWORD_CONFIRM_MINUTES = 5;
+
+/** What the client is told when a deletion request is not recorded. */
+export function deletionRequestError(error: { message?: string; code?: string } | null | undefined): string {
+  if (error?.message?.includes("password_confirmation_required")) return "Please enter your password again to confirm it is you.";
+  if (error?.code === "23505") return "A deletion request is already waiting.";
+  return "Your request could not be recorded. Please try again or contact your concierge.";
+}

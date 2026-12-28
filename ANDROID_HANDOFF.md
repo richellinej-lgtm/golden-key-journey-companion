@@ -182,6 +182,12 @@ Fixed values for the app and the store listings:
    used Google have no password: show "Signed in with Google and never set a password? Use Forgot
    password on the sign-in screen first, or contact your concierge." Do not replace this step with a
    simple "Are you sure?".
+   **Enforced by the database since 28 Dec 2026:** the insert in step 4 is accepted only when the
+   session it is sent with comes from a `signInWithPassword` made within the last 5 minutes. Keep
+   the session that call returns (the SDK does this by default) and insert straight after it. An
+   insert without it fails with `password_confirmation_required` (code 42501): show "Please enter
+   your password again to confirm it is you." and ask for the password again. No other change is
+   needed for 1.4; a build that already follows steps 3 and 4 in this order works as it is.
 4. **Send and confirm.** Insert the row as above, then show "Your deletion request has been
    received." On 409 show the pending state instead of an error. On any other failure show "Your
    request could not be recorded. Please try again or contact your concierge."

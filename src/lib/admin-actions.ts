@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Trip } from "./trip-utils";
+import { photoPath, unusedPhotoPaths } from "./trip-photos";
 
 /** Copies a trip and its itinerary (not payments, documents or client assignments). */
 export async function duplicateTrip(id: string, opts: { asTemplate?: boolean; title?: string } = {}) {
@@ -32,4 +33,23 @@ export async function uploadTripFile(tripId: string, file: File, folder: "docs" 
   const { error } = await supabase.storage.from("trip-files").upload(path, file, { upsert: false });
   if (error) throw error;
   return path;
+}
+
+/**
+ * Deletes uploaded photos that no reservation and no journey cover uses any more, in any journey
+ * (copied journeys share photo files). When the check cannot be made, nothing is deleted.
+ */
+export async function removeUnusedPhotos(values: (string | null | undefined)[]): Promise<number> {
+  const wanted = [...new Set(values.filter((v): v is string => photoPath(v) !== null))];
+  if (!wanted.length) return 0;
+  const [items, covers] = await Promise.all([
+    supabase.from("itinerary_items").select("image_url").in("image_url", wanted),
+    supabase.from("trips").select("cover_image_url").in("cover_image_url", wanted),
+  ]);
+  if (items.error || covers.error) return 0;
+  const paths = unusedPhotoPaths(wanted, [...items.data.map((r) => r.image_url), ...covers.data.map((r) => r.cover_image_url)]);
+  if (!paths.length) return 0;
+  const { error } = await supabase.storage.from("trip-files").remove(paths);
+  if (error) { console.error(error); return 0; }
+  return paths.length;
 }

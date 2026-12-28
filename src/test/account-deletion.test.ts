@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canCompleteDeletion, canRequestDeletion, deletionConfirmationEmail, DELETION_DAYS } from "@/lib/account-deletion";
+import { canCompleteDeletion, canRequestDeletion, deletionConfirmationEmail, deletionRequestError, DELETION_DAYS } from "@/lib/account-deletion";
 
 describe("account deletion requests", () => {
   it("lets a client ask when nothing is waiting", () => {
@@ -28,5 +28,10 @@ describe("account deletion requests", () => {
     expect(body).toContain("open dispute, claim or refund");
     expect(body).toContain("deletes them manually");
     expect(body).toContain("deletion is not automatic");
+  });
+  it("asks for the password again when the server did not see a recent confirmation", () => {
+    expect(deletionRequestError({ message: "password_confirmation_required", code: "42501" })).toBe("Please enter your password again to confirm it is you.");
+    expect(deletionRequestError({ message: "duplicate key", code: "23505" })).toBe("A deletion request is already waiting.");
+    expect(deletionRequestError({ message: "anything else" })).toMatch(/could not be recorded/);
   });
 });

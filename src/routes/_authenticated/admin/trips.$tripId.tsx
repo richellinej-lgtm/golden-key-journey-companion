@@ -6,10 +6,10 @@ import { toast } from "sonner";
 import { BadgeCheck, Eye, Mail, Plus, Trash2, Upload, Pencil, Copy, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { tripDetailQuery, openDocument } from "@/lib/trip-queries";
-import { duplicateTrip, uploadTripFile } from "@/lib/admin-actions";
+import { duplicateTrip, removeUnusedPhotos, uploadTripFile } from "@/lib/admin-actions";
 import { meQuery } from "@/lib/session";
 import { travellerAccess, type AccessStatus } from "@/lib/access";
-import { EMAIL_TEST_MODE, businessToday, outcomeMessage, type EmailResult } from "@/lib/client-emails";
+import { EMAIL_TEST_MODE, businessDay, businessToday, outcomeMessage, type EmailResult } from "@/lib/client-emails";
 import { getItineraryAudience, notifyItineraryUpdate, sendAccessEmailsForTrip, sendPaymentEmails } from "@/lib/client-emails.functions";
 import { CATEGORIES, CATEGORY_LABEL, fmtDate, fmtMoney, fmtTime, type Item, type Payment, type Trip } from "@/lib/trip-utils";
 import { PRIVATE_PREFIX, PrivateImage } from "@/components/gk/PrivateImage";
@@ -149,6 +149,7 @@ function Details({ trip }: { trip: Trip }) {
       toast.success("Saved");
       void refresh();
       const v = { ...f, ...patch };
+      if (v.cover_image_url !== trip.cover_image_url) void removeUnusedPhotos([trip.cover_image_url]);
       if (v.status === "published" && !v.is_template) void accessEmails();
     },
     onError: () => toast.error("Could not save."),
@@ -156,6 +157,8 @@ function Details({ trip }: { trip: Trip }) {
   async function onCover(file: File) {
     try {
       const path = await uploadTripFile(trip.id, file, "photos");
+      // A photo uploaded a moment ago and replaced before saving is not kept.
+      if (f.cover_image_url !== trip.cover_image_url) void removeUnusedPhotos([f.cover_image_url]);
       set("cover_image_url", PRIVATE_PREFIX + path);
       toast.success("Photo uploaded — remember to save");
     } catch { toast.error("Upload failed"); }
@@ -286,12 +289,21 @@ function Items({ tripId, items, canNotify }: { tripId: string; items: Item[]; ca
       };
       const { error } = it.id ? await supabase.from("itinerary_items").update(row).eq("id", it.id) : await supabase.from("itinerary_items").insert(row);
       if (error) throw error;
+      // A replaced photo is deleted once nothing uses it any more.
+      const before = items.find((x) => x.id === it.id)?.image_url;
+      if (before && before !== row.image_url) await removeUnusedPhotos([before]);
     },
     onSuccess: () => { toast.success("Reservation saved"); setEdit(null); void refresh(); },
     onError: () => toast.error("Could not save — a title is required."),
   });
   const del = useMutation({
-    mutationFn: async (id: string) => { const { error } = await supabase.from("itinerary_items").delete().eq("id", id); if (error) throw error; },
+    mutationFn: async (id: string) => {
+      const photo = items.find((x) => x.id === id)?.image_url;
+      const { error } = await supabase.from("itinerary_items").delete().eq("id", id);
+      if (error) throw error;
+      // The reservation's photo is deleted too, unless another reservation or journey still uses it.
+      await removeUnusedPhotos([photo]);
+    },
     onSuccess: () => refresh(),
   });
   return (
@@ -317,7 +329,7 @@ function Items({ tripId, items, canNotify }: { tripId: string; items: Item[]; ca
           <Button variant="outline" onClick={() => setNotifying(true)}><Mail className="size-4" />Notify travellers of itinerary update</Button>
         </div>
       )}
-      <ItemDialog tripId={tripId} item={edit} onClose={() => setEdit(null)} onSave={(it) => save.mutate(it)} saving={save.isPending} />
+      <ItemDialog tripId={tripId} item={edit} onClose={() => { if (!save.isPending) setEdit(null); }} onSave={(it) => save.mutate(it)} saving={save.isPending} />
       {canNotify && <NotifyDialog tripId={tripId} open={notifying} onClose={() => setNotifying(false)} />}
     </Section>
   );
@@ -354,7 +366,7 @@ function NotifyDialog({ tripId, open, onClose }: { tripId: string; open: boolean
           <div className="text-sm">
             <p className="font-medium">This email goes to:</p>
             <ul className="mt-1 list-disc pl-5">{names.map((n) => <li key={n}>{n}</li>)}</ul>
-            {who.data?.lastNotifiedAt && <p className="mt-2 text-muted-foreground">Last notified {fmtDate(who.data.lastNotifiedAt.slice(0, 10), "d MMM yyyy")}.</p>}
+            {who.data?.lastNotifiedAt && <p className="mt-2 text-muted-foreground">Last notified {businessDay(who.data.lastNotifiedAt)}.</p>}
             {wait > 0 && <p className="mt-2 text-destructive">Travellers were notified a moment ago. You can notify them again in {wait} min.</p>}
             {EMAIL_TEST_MODE && <p className="mt-2 text-muted-foreground">Test mode is on: only the approved test address receives it.</p>}
           </div>
@@ -373,10 +385,20 @@ function ItemDialog({ tripId, item, onClose, onSave, saving }: { tripId: string;
   if (item !== lastItem) { setLastItem(item); setF(item ?? EMPTY_ITEM); }
   const s = (k: keyof Item) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   async function onPhoto(file: File) {
-    try { const p = await uploadTripFile(tripId, file, "photos"); setF((x) => ({ ...x, image_url: PRIVATE_PREFIX + p })); } catch { toast.error("Upload failed"); }
+    try {
+      const p = await uploadTripFile(tripId, file, "photos");
+      // A photo uploaded a moment ago and replaced before saving is not kept.
+      if (f.image_url !== item?.image_url) void removeUnusedPhotos([f.image_url]);
+      setF((x) => ({ ...x, image_url: PRIVATE_PREFIX + p }));
+    } catch { toast.error("Upload failed"); }
+  }
+  // Closing without saving: a photo uploaded in this window is deleted unless it was saved after all.
+  function close() {
+    if (!saving && f.image_url !== item?.image_url) void removeUnusedPhotos([f.image_url]);
+    onClose();
   }
   return (
-    <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={!!item} onOpenChange={(o) => !o && close()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle className="font-serif text-2xl">{f.id ? "Edit reservation" : "New reservation"}</DialogTitle></DialogHeader>
         <form onSubmit={(e) => { e.preventDefault(); onSave(f); }} className="grid gap-3 sm:grid-cols-2">

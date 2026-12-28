@@ -57,7 +57,9 @@
 - [x] Owner confirmed 28 Dec 2026: the USD 400 payment confirmation arrived with balance USD 0.00
 - [x] Administrator screens clicked through as support@goldenkeysxm.com on the fictional journey (28 Dec 2026, 10 checks passed): shared invoice "EMAIL TEST — shared balance" with No email, chosen payer and held-back payer; second itinerary notification blocked for 15 min; "Not sent" list and "Mark as handled"; password messages on the page (stubbed replies); date field pre-filled with the Curaçao day
 - [ ] Still untested end to end: welcome email on a real activation (the Deletion Test account got none: invitation links open the published site, which has no Phase 2 yet) — to verify with a new fictional account after publishing in test-only mode
-- [ ] Small display point: "Last notified" in the Notify travellers window shows the UTC day, not the Curaçao day; Email activity times follow the administrator's own device
+- [x] "Last notified" shows the Curaçao day (checked on screen 28 Dec 2026); Email activity times follow the administrator's own device
+- [x] Pre-publication corrections (28 Dec 2026, not published): deletion requests need a password confirmed by the sign-in service within 5 minutes (enforced in the database; 10 rule checks, 8 live checks, 3 screen checks with a disposable account; rollback in Files account-deletion/rollback-password-confirmation.sql); unused reservation and cover photos are deleted unless another reservation or journey uses them (7 screen checks); ANDROID_HANDOFF.md updated, no Android change needed
+- [ ] Owner: final approval to publish Phase 2 in test-only mode
 - [ ] After the owner's tests: remove "EMAIL TEST — Sample Journey", its invoice, "EMAIL TEST — Second Traveller" and any leftover Deletion Test record; take richellinej+deletiontest@gmail.com off the test list
 - [ ] Owner: approve the privacy and deletion wording (Files: client-emails/phase-2-privacy-and-deletion-wording_v2.md, complete text), then approve publication in test-only mode
 - [ ] Phase 3 (planned, not built): acknowledge requests sent from the Android app with a background check and a per-request marker; no Android change

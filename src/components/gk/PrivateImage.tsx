@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { PRIVATE_PREFIX } from "@/lib/trip-photos";
 
-export const PRIVATE_PREFIX = "private:";
+export { PRIVATE_PREFIX };
 
 /** Seconds a private image link stays valid; kept short so a revoked client loses it quickly. */
 export const IMAGE_LINK_SECONDS = 300;

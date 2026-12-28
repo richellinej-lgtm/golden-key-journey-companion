@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { meQuery } from "@/lib/session";
-import { canRequestDeletion, DELETED_ITEMS, DELETION_DAYS, KEPT_ITEMS, PRIVACY_EMAIL } from "@/lib/account-deletion";
+import { canRequestDeletion, deletionRequestError, DELETED_ITEMS, DELETION_DAYS, KEPT_ITEMS, PRIVACY_EMAIL } from "@/lib/account-deletion";
 import { CONCIERGE_WHATSAPP_LINK } from "@/lib/trip-utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,7 +63,7 @@ function AccountPage() {
       const { error: pwErr } = await supabase.auth.signInWithPassword({ email: me.email, password });
       if (pwErr) throw new Error("That password is not correct.");
       const { error } = await supabase.from("account_deletion_requests").insert({ reason: reason.trim() || null });
-      if (error) throw new Error("Your request could not be recorded. Please try again or contact your concierge.");
+      if (error) throw new Error(deletionRequestError(error));
     },
     onSuccess: () => {
       toast.success("Your deletion request has been received.");
