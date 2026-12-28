@@ -134,6 +134,20 @@
       "when": 1798491188670,
       "tag": "0018_payment_receipt_verification_protected",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798491321473,
+      "tag": "0019_payment_receipt_change_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798491359087,
+      "tag": "0020_payment_receipt_change_history_read_only",
+      "breakpoints": true
     }
   ]
 }
