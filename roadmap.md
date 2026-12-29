@@ -76,4 +76,4 @@
 - [x] Switches published all off; Stage 1 (payment and deletion confirmations) approved and switched on by the owner 28 Dec 2026
 - [ ] Report the first genuine Stage 1 events (delivery, failures, duplicates) to the owner before asking for Stage 2 approval; waits on a real payment or deletion
 - [ ] Owner decision: new warning, an administrator can edit a client's stated deletion reason (fix proposed, not applied)
-
+- [ ] Owner: approve the Phase 3 plan (Files: client-emails/phase-3-implementation-plan.md); plan only, nothing built
