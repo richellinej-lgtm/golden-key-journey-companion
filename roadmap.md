@@ -99,7 +99,7 @@
 
 ## Version 5 privacy policy (review requested 28 December 2026, Curaçao; not published)
 - [x] Clean Version 5 text and review report saved in Files (client-emails/)
-- [ ] Owner: choose how website statistics treat signed-in pages (click recording)
+- [x] Visitor statistics and click recording switched off site-wide on the owner's instruction (no per-page exclusion exists); verified on the live site
 - [ ] Owner: obtain the developer's component and permission list for the released Android build (and iPhone, if any)
 - [ ] Owner: legal review of legal bases, international transfers and privacy rights
 - [ ] Owner: approve Version 5 and its publication date
