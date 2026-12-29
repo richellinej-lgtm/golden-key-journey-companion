@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMAIL_LIVE, TEMPLATE_SWITCH, accessOpen, businessDay, businessToday, isRecent, itineraryCooldownLeft, mayDeliver, mayEmail, outcomeMessage, paymentRecipient, shouldNote } from "@/lib/client-emails";
+import { EMAIL_LIVE, TEMPLATE_SWITCH, accessOpen, businessDay, businessToday, isRecent, itineraryCooldownLeft, mayDeliver, mayEmail, outcomeMessage, paymentRecipient, shouldNote, verifiedPaymentAddress } from "@/lib/client-emails";
 
 const open = { published: true, template: false, linked: true, enabled: true, status: "auto" as const, depositMet: true };
 
@@ -56,6 +56,23 @@ describe("automated client emails", () => {
     expect(paymentRecipient(null, "client-b", ["client-a", "client-b"])).toBe("client-b");
     expect(paymentRecipient(null, undefined, ["client-a", "client-b"])).toBeNull();
     expect(paymentRecipient(null, "", ["client-a", "client-b"])).toBeNull();
+  });
+  it("sends a payment confirmation only to a verified sign-in address, never to a contact address", () => {
+    const recorded = "2026-12-29T01:00:00Z";
+    expect(verifiedPaymentAddress({ email: "client@example.com", confirmedAt: "2026-12-20T10:00:00Z" }, recorded)).toBe("client@example.com");
+    expect(verifiedPaymentAddress(null, recorded)).toBeNull();
+    expect(verifiedPaymentAddress({ email: "client@example.com", confirmedAt: null }, recorded)).toBeNull();
+    expect(verifiedPaymentAddress({ email: null, confirmedAt: "2026-12-20T10:00:00Z" }, recorded)).toBeNull();
+  });
+  it("does not send a held-back confirmation when the client activates after the payment was recorded", () => {
+    expect(verifiedPaymentAddress({ email: "client@example.com", confirmedAt: "2026-12-29T01:03:00Z" }, "2026-12-29T01:00:00Z")).toBeNull();
+    expect(verifiedPaymentAddress({ email: "client@example.com", confirmedAt: "2026-12-20T10:00:00Z" }, null)).toBeNull();
+  });
+  it("tells the administrator and lists the case when the client's address is unverified", () => {
+    const m = outcomeMessage("Payment confirmation", { name: "A", outcome: "unverified" });
+    expect(m?.tone).toBe("error");
+    expect(m?.text).toContain("not verified");
+    expect(shouldNote("payment", "unverified")).toBe(true);
   });
   it("refuses a payer who is not a traveller on that journey", () => {
     expect(paymentRecipient(null, "outsider", ["client-a", "client-b"])).toBeNull();

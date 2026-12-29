@@ -91,3 +91,8 @@
 - [ ] Fresh security scans of completed code (independent review clean)
 - [ ] Owner: confirm receipt of the four Phase 3 emails, review Version 4 wording, approve publishing and each activation separately
 - [ ] First genuine Stage 1 event report: waits on a genuine payment or deletion; no event created for testing
+
+## Payment confirmation privacy correction (approved 28 December 2026, Curaçao; not published)
+- [x] Confirmations only to a verified sign-in address; unactivated clients: payment recorded, email suppressed, administrator told, listed under Email activity, never sent later
+- [x] 83 automated tests, 17 fictional scenario checks, 4 screen checks; fictional journey archived, test clients switched off
+- [ ] Owner: approve publishing this correction (the live site still uses the earlier rule)

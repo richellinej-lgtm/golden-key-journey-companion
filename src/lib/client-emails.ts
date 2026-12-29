@@ -85,6 +85,20 @@ export function paymentRecipient(invoiceClientId: string | null, payerClientId: 
   return payerClientId && travellerIds.includes(payerClientId) ? payerClientId : null;
 }
 
+/**
+ * A payment confirmation holds private payment details, so it goes only to the address a client has proven is theirs:
+ * the verified sign-in address of their own account. A contact address typed in by an administrator is never used.
+ * The address must already have been verified when the payment was recorded, so a confirmation that was held back
+ * is not sent later when the client activates their account.
+ */
+export function verifiedPaymentAddress(account: { email: string | null | undefined; confirmedAt: string | null | undefined } | null, recordedAt: string | null | undefined): string | null {
+  if (!account?.email || !account.confirmedAt) return null;
+  const confirmed = Date.parse(account.confirmedAt);
+  const recorded = recordedAt ? Date.parse(recordedAt) : NaN;
+  if (!Number.isFinite(confirmed) || !Number.isFinite(recorded) || confirmed > recorded) return null;
+  return account.email;
+}
+
 /** Whether a traveller can genuinely open a journey. depositMet comes from the database (public.deposit_met), never from the screen. */
 export function accessOpen(i: { published: boolean; template: boolean; linked: boolean; enabled: boolean; status: "auto" | "granted" | "revoked"; depositMet: boolean }): boolean {
   if (!i.published || i.template || !i.linked || !i.enabled) return false;
@@ -99,7 +113,7 @@ export function itineraryCooldownLeft(lastNotifiedAt: string | null | undefined,
   return Math.max(0, Math.ceil((t + ITINERARY_COOLDOWN_MINUTES * 60_000 - now.getTime()) / 60_000));
 }
 
-export type EmailOutcome = "sent" | "test_mode" | "suppressed" | "failed" | "already" | "not_eligible" | "no_recipient";
+export type EmailOutcome = "sent" | "test_mode" | "suppressed" | "failed" | "already" | "not_eligible" | "no_recipient" | "unverified";
 export type EmailResult = { name: string; outcome: EmailOutcome };
 
 export type EmailKind = "welcome" | "payment" | "access" | "itinerary" | "request" | "pre7" | "pre1" | "arrival" | "review";
@@ -118,6 +132,7 @@ export const NOTICE_REASON: Record<string, string> = {
   test_mode: "Held back: this email is not switched on yet",
   suppressed: "Not sent: the client unsubscribed or their address bounced",
   failed: "Not sent: the email service reported a fault",
+  unverified: "Not sent: the client has no verified email address yet (account not activated)",
 };
 
 /**
@@ -125,7 +140,7 @@ export const NOTICE_REASON: Record<string, string> = {
  * A failed welcome or access email is not: its marker is released and it is tried again by itself.
  */
 export function shouldNote(kind: EmailKind, outcome: EmailOutcome): boolean {
-  if (outcome === "test_mode" || outcome === "suppressed") return true;
+  if (outcome === "test_mode" || outcome === "suppressed" || outcome === "unverified") return true;
   return outcome === "failed" && kind !== "welcome" && kind !== "access";
 }
 
@@ -140,6 +155,8 @@ export function outcomeMessage(kind: string, r: EmailResult): { tone: "success" 
       return { tone: "error", text: `${r.name} has unsubscribed or their address bounced, so no ${kind.toLowerCase()} email was sent.` };
     case "failed":
       return { tone: "error", text: `The ${kind.toLowerCase()} email to ${r.name} could not be sent. Nothing else was affected.` };
+    case "unverified":
+      return { tone: "error", text: `No ${kind.toLowerCase()} email was sent: ${r.name} has not activated their account, so their email address is not verified. It will not be sent later; please inform them personally.` };
     default:
       return null;
   }

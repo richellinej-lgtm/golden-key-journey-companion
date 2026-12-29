@@ -5,7 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { sendTemplateEmail } from "./email-templates/send-email";
 import { BRAND } from "./email-templates/layout";
 import {
-  accessOpen, isRecent, itineraryCooldownLeft, mayDeliver, mayEmail, paymentRecipient, shouldNote,
+  accessOpen, isRecent, itineraryCooldownLeft, mayDeliver, mayEmail, paymentRecipient, shouldNote, verifiedPaymentAddress,
   type EmailKind, type EmailOutcome, type EmailResult,
 } from "./client-emails";
 
@@ -144,7 +144,11 @@ export async function acknowledgeRequestFromDatabase(admin: Db, requestId: strin
   return acknowledgeRequest(admin, admin, null, requestId);
 }
 
-/** Payment confirmation: only for a payment the calling administrator has just recorded, only to the invoice's client or the chosen payer. */
+/**
+ * Payment confirmation: only for a payment the calling administrator has just recorded, only to the invoice's client
+ * or the chosen payer, and only to that client's own verified sign-in address. A client without an activated account
+ * gets no email; the administrator is told and the case is listed under Email activity.
+ */
 export async function sendPaymentConfirmation(
   db: Db,
   admin: Db,
@@ -163,9 +167,19 @@ export async function sendPaymentConfirmation(
   const { data: travellers } = await db.from("trip_clients").select("client_id").eq("trip_id", invoice.trip_id);
   const recipientId = paymentRecipient(invoice.client_id, input.payerClientId, (travellers ?? []).map((t) => t.client_id));
   if (!recipientId) return none("no_recipient", invoice.trip_id);
-  const { data: c } = await db.from("clients").select("id, full_name, email, user_id, access_enabled").eq("id", recipientId).maybeSingle();
+  const { data: c } = await db.from("clients").select("id, full_name, user_id, access_enabled").eq("id", recipientId).maybeSingle();
   if (!c || !c.access_enabled) return none("not_eligible", invoice.trip_id);
-  const to = c.user_id ? await signInEmail(admin, c.user_id) : c.email;
+  let account: { email: string | null | undefined; confirmedAt: string | null | undefined } | null = null;
+  if (c.user_id) {
+    const { data: found } = await admin.auth.admin.getUserById(c.user_id);
+    if (found.user) account = { email: found.user.email, confirmedAt: found.user.email_confirmed_at };
+  }
+  const to = verifiedPaymentAddress(account, r.verified_at);
+  if (!to) {
+    console.warn(`[client-email] payment-confirmation payment-confirm-${r.id} not sent: unverified (no_verified_address)`);
+    await note(admin, "payment", "unverified", c.id, invoice.trip_id);
+    return { tripId: invoice.trip_id, result: { name: c.full_name, outcome: "unverified" } };
+  }
   const outcome = await deliver("payment-confirmation", to, {
     key: `payment-confirm-${r.id}`,
     essential: true,

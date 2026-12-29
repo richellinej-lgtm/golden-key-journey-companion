@@ -807,10 +807,10 @@ function RecordPaymentDialog({ payment, travellers, ownerName, onClose, onSaved 
                 <option value="">No email</option>
                 {travellers.map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
               </select>
-              <p className="text-xs text-muted-foreground">This invoice is for the whole booking. Choose the person who paid; the other travellers are not emailed.</p>
+              <p className="text-xs text-muted-foreground">This invoice is for the whole booking. Choose the person who paid; the other travellers are not emailed. The confirmation is sent only if that person has activated their account; otherwise you are told it was not sent.</p>
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground">A payment confirmation is emailed to {ownerName ?? "the client this invoice belongs to"} only.</p>
+            <p className="text-xs text-muted-foreground">A payment confirmation is emailed to {ownerName ?? "the client this invoice belongs to"} only, and only if they have activated their account. Otherwise the payment is still recorded and you are told that no email was sent.</p>
           )}
           {!EMAIL_LIVE.payment && <p className="text-xs text-muted-foreground">Payment confirmations are not switched on yet: only the approved test address receives them.</p>}
           <Button type="submit" disabled={save.isPending} className="w-full bg-navy text-ivory">Save verified payment</Button>
