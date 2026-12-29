@@ -121,3 +121,6 @@
 - [x] Final controlled publication plan saved in Files (client-emails/phase-3-controlled-publication-plan.md): publish dormant, Android test, register schedule, first morning test, staged activation
 - [ ] Owner: approve the publication plan; then Approval A (publish Phase 3 dormant) only after Version 5 is approved and the deep scan of the final version is read
 - [ ] Before activation Stage A: remove the first-morning restriction (src/lib/timed-email-test-scope.ts) as its own tested, approved publication
+- [x] Owner approved the release sequence in principle (not publication) with seven conditions; plan version 2 and release readiness report saved in Files (client-emails/)
+- [ ] Pre-publication requirements: deep scan result of the release version read by the owner; legal review; mobile build verification; Version 5 approved with date (plus proposed "being tested" sentence)
+- [ ] After a successful morning test: pause the daily schedule; remove the fictional-journey restriction only inside approved Stage A, with a test that only day-before and arrival-day can send
