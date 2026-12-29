@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sendTimed, type DueItem } from "@/lib/timed-emails.server";
+import { findDue, sendTimed, type DueItem } from "@/lib/timed-emails.server";
 
 const { deliver, note, email } = vi.hoisted(() => ({ deliver: vi.fn(), note: vi.fn(), email: vi.fn() }));
 vi.mock("@/lib/client-emails.server", () => ({ deliverWithReason: deliver, note, signInEmail: email }));
+vi.mock("@/lib/timed-email-test-scope", () => ({
+  TIMED_EMAIL_TEST_SCOPE: { tripIds: ["trip"], clientIds: ["client"] },
+  scheduledTestRecipientAllowed: (tripId: string, clientId: string) => tripId === "trip" && clientId === "client",
+}));
 
 /** Small in-memory database double: runs the send logic, including its atomic claim, without writing to any real account. */
 function database() {
@@ -41,14 +45,66 @@ beforeEach(() => {
 });
 
 describe("scheduled journey email sending", () => {
-  it("keeps a suppressed send handled and lists it for the administrator; never tries to bypass an unsubscribe", async () => {
+  it("sends the arrival-day welcome exactly once", async () => {
+    const s = database();
+    const arrival = { ...item, id: "arrival-trip-client", kind: "arrival" as const };
+    const arrivalDay = new Date("2027-06-17T13:00:00Z");
+    deliver.mockResolvedValue({ outcome: "sent", reason: "accepted" });
+    expect(await sendTimed(s.db as never, arrival, arrivalDay)).toBe("sent");
+    expect(await sendTimed(s.db as never, arrival, arrivalDay)).toBe("already");
+    expect(deliver).toHaveBeenCalledTimes(1);
+    expect(s.isClaimed()).toBe(true);
+  });
+  it("releases a suppressed send without consuming eligibility or bypassing an unsubscribe", async () => {
     const s = database();
     deliver.mockResolvedValue({ outcome: "suppressed", reason: "recipient_suppressed" });
     expect(await sendTimed(s.db as never, item, now)).toBe("suppressed");
-    expect(s.isClaimed()).toBe(true);
+    expect(s.isClaimed()).toBe(false);
     expect(note).toHaveBeenCalledWith(s.db, "pre1", "suppressed", "client", "trip");
-    expect(await sendTimed(s.db as never, item, now)).toBe("already");
-    expect(deliver).toHaveBeenCalledTimes(1);
+    s.trip.start_date = "2027-06-20";
+    deliver.mockResolvedValue({ outcome: "sent", reason: "accepted" });
+    expect(await sendTimed(s.db as never, item, new Date("2027-06-19T13:00:00Z"))).toBe("sent");
+    expect(deliver).toHaveBeenCalledTimes(2);
+  });
+  it("does not read or write any genuine client's records", async () => {
+    const db = { from: vi.fn() };
+    expect(await sendTimed(db as never, { ...item, clientId: "genuine" }, now)).toBe("not_eligible");
+    expect(await findDue(db as never, "genuine-trip", now)).toEqual([]);
+    expect(db.from).not.toHaveBeenCalled();
+    expect(deliver).not.toHaveBeenCalled();
+    expect(note).not.toHaveBeenCalled();
+  });
+  it("an empty schedule input still filters the shared database to the approved fictional journey", async () => {
+    const eq = vi.fn(); const inFilter = vi.fn();
+    const q: any = {
+      select: () => q, order: () => q, or: () => q,
+      eq: (...args: unknown[]) => { eq(...args); return q; },
+      in: (...args: unknown[]) => { inFilter(...args); return q; },
+      then: (resolve: (v: unknown) => unknown) => Promise.resolve(resolve({ data: [], error: null })),
+    };
+    const db = { from: vi.fn(() => q) };
+    expect(await findDue(db as never, undefined, now)).toEqual([]);
+    expect(eq).toHaveBeenCalledWith("is_test", true);
+    expect(inFilter).toHaveBeenCalledWith("id", ["trip"]);
+    expect(db.from).toHaveBeenCalledTimes(1);
+  });
+  it("blocks unapproved addresses before claiming any eligibility", async () => {
+    const s = database();
+    email.mockResolvedValue("unapproved@example.com");
+    expect(await sendTimed(s.db as never, item, now)).toBe("not_eligible");
+    expect(s.isClaimed()).toBe(false);
+    expect(deliver).not.toHaveBeenCalled();
+  });
+  it("a held-back test-mode email can qualify on changed dates, while a sent email cannot repeat", async () => {
+    const s = database();
+    deliver.mockResolvedValueOnce({ outcome: "test_mode", reason: "email_not_switched_on" });
+    expect(await sendTimed(s.db as never, item, now)).toBe("test_mode");
+    expect(s.isClaimed()).toBe(false);
+    s.trip.start_date = "2027-06-20";
+    deliver.mockResolvedValue({ outcome: "sent", reason: "accepted" });
+    expect(await sendTimed(s.db as never, item, new Date("2027-06-19T13:00:00Z"))).toBe("sent");
+    expect(await sendTimed(s.db as never, item, new Date("2027-06-19T13:00:00Z"))).toBe("already");
+    expect(deliver).toHaveBeenCalledTimes(2);
   });
   it("a failed send releases its claim and lists the failure, but is never sent on a later day", async () => {
     const s = database();

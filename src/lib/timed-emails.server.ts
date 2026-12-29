@@ -2,7 +2,8 @@ import { format, parseISO } from "date-fns";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { BRAND } from "./email-templates/layout";
-import { businessToday, type EmailOutcome } from "./client-emails";
+import { businessToday, mayDeliver, type EmailOutcome } from "./client-emails";
+import { TIMED_EMAIL_TEST_SCOPE, scheduledTestRecipientAllowed } from "./timed-email-test-scope";
 import { deliverWithReason, note, signInEmail } from "./client-emails.server";
 import {
   TIMED_KINDS, TIMED_TEMPLATE, UPCOMING_DAYS, addDays, destinationLine, journeySendsTimedEmails, timedDueOn, timedDueToday, timedMayReach,
@@ -55,6 +56,7 @@ async function travellers(admin: Db, tripId: string): Promise<Traveller[]> {
 
 /** The emails that belong to today. Optionally limited to one journey, for a test run. */
 export async function findDue(admin: Db, onlyTripId?: string, now: Date = new Date()): Promise<DueItem[]> {
+  if (onlyTripId && !TIMED_EMAIL_TEST_SCOPE.tripIds.some((id) => id === onlyTripId)) return [];
   const today = businessToday(now);
   const starts = [today, addDays(today, 1), addDays(today, 7)].filter((d): d is string => d !== null);
   let query = admin
@@ -62,6 +64,8 @@ export async function findDue(admin: Db, onlyTripId?: string, now: Date = new Da
     .select("id, start_date, end_date, status, is_template")
     .eq("status", "published")
     .eq("is_template", false)
+    .eq("is_test", true)
+    .in("id", [...TIMED_EMAIL_TEST_SCOPE.tripIds])
     .or(`start_date.in.(${starts.join(",")}),end_date.eq.${addDays(today, -1)}`)
     .order("id");
   if (onlyTripId) query = query.eq("id", onlyTripId);
@@ -71,11 +75,11 @@ export async function findDue(admin: Db, onlyTripId?: string, now: Date = new Da
   for (const trip of trips ?? []) {
     const kinds = timedDueToday(today, trip.start_date, trip.end_date);
     if (!kinds.length) continue;
-    const { data: marks, error: markError } = await admin.from("timed_email_markers").select("client_id, kind").eq("trip_id", trip.id);
+    const { data: marks, error: markError } = await admin.from("timed_email_markers").select("client_id, kind, outcome").eq("trip_id", trip.id);
     if (markError) throw new Error(`sending records could not be read: ${markError.message}`);
-    const done = new Set((marks ?? []).map((m) => `${m.kind}-${m.client_id}`));
+    const done = new Set((marks ?? []).filter((m) => m.outcome === "sent" || m.outcome === null).map((m) => `${m.kind}-${m.client_id}`));
     for (const t of await travellers(admin, trip.id)) {
-      if (t.excluded) continue;
+      if (t.excluded || !scheduledTestRecipientAllowed(trip.id, t.clientId)) continue;
       for (const kind of kinds) {
         if (!done.has(`${kind}-${t.clientId}`)) items.push({ id: `${kind}-${trip.id}-${t.clientId}`, tripId: trip.id, clientId: t.clientId, kind });
       }
@@ -92,15 +96,22 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * is claimed before sending; a failed send releases it, and because an email belongs to one day only, it is not sent later.
  */
 export async function sendTimed(admin: Db, item: DueItem, now: Date = new Date(), waitMs: number = 60_000): Promise<EmailOutcome> {
+  // Refuse all other records before even reading the shared database or creating an email notice.
+  if (!scheduledTestRecipientAllowed(item.tripId, item.clientId)) return "not_eligible";
   try {
     const today = businessToday(now);
     const { data: trip } = await admin.from("trips").select(TRIP_FIELDS).eq("id", item.tripId).maybeSingle();
-    if (!trip || !journeySendsTimedEmails({ status: trip.status, isTemplate: trip.is_template })) return "not_eligible";
+    if (!trip || !trip.is_test || !journeySendsTimedEmails({ status: trip.status, isTemplate: trip.is_template })) return "not_eligible";
     if (timedDueOn(item.kind, trip.start_date, trip.end_date) !== today) return "not_eligible";
     const t = (await travellers(admin, trip.id)).find((x) => x.clientId === item.clientId);
     if (!t || t.excluded || !t.userId) return "not_eligible";
     const to = await signInEmail(admin, t.userId);
     if (!to || !timedMayReach(trip.is_test, to)) return "not_eligible";
+    const template = TIMED_TEMPLATE[item.kind];
+    if (!mayDeliver(template, to)) {
+      await note(admin, item.kind, "test_mode", t.clientId, trip.id);
+      return "test_mode";
+    }
 
     const mine = { trip_id: trip.id, client_id: t.clientId, kind: item.kind };
     const { error: claimError } = await admin.from("timed_email_markers").insert({ ...mine, due_on: today });
@@ -125,7 +136,6 @@ export async function sendTimed(admin: Db, item: DueItem, now: Date = new Date()
         journeyUrl: `${BRAND.portal}/trips/${trip.id}`,
       },
     };
-    const template = TIMED_TEMPLATE[item.kind];
     let result = await deliverWithReason(template, to, opts);
     // When the email service is limiting sends, wait once and try once more; the key prevents a second copy.
     if (result.outcome === "failed" && result.reason.startsWith("429")) {
@@ -133,8 +143,9 @@ export async function sendTimed(admin: Db, item: DueItem, now: Date = new Date()
       result = await deliverWithReason(template, to, opts);
     }
     const match = admin.from("timed_email_markers");
-    if (result.outcome === "failed") {
-      await match.delete().eq("trip_id", mine.trip_id).eq("client_id", mine.client_id).eq("kind", mine.kind);
+    if (result.outcome !== "sent") {
+      const { error } = await match.delete().eq("trip_id", mine.trip_id).eq("client_id", mine.client_id).eq("kind", mine.kind);
+      if (error) throw new Error(`unsent email claim could not be released: ${error.message}`);
     } else {
       await match.update({ outcome: result.outcome }).eq("trip_id", mine.trip_id).eq("client_id", mine.client_id).eq("kind", mine.kind);
     }
@@ -177,7 +188,7 @@ export async function upcomingTimed(admin: Db, now: Date = new Date()): Promise<
         : null;
     for (const d of due) {
       for (const t of people) {
-        const mark = (marks ?? []).find((m) => m.client_id === t.clientId && m.kind === d.kind);
+        const mark = (marks ?? []).find((m) => m.client_id === t.clientId && m.kind === d.kind && m.outcome === "sent");
         const reason = journeyReason ?? t.excluded;
         rows.push({
           dueOn: d.dueOn,

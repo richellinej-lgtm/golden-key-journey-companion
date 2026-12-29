@@ -110,7 +110,8 @@
 - [x] Owner chose publishing the payment confirmation correction on its own; completed 29 December 2026 at 01:52 UTC
 - [ ] Owner: approve revised Version 5 and its date; apply it to the privacy and account deletion pages only then
 - [x] Scheduling engine test in Preview (29 December 2026, 02:06 UTC): 4 runs passed; one arrival-day email to the approved test address, repeat sent nothing, unapproved address held back; fictional journeys archived, test clients off; report in Files (client-emails/)
-- [ ] Owner: decide the protection for the live morning test (limit the first schedule to the fictional journey; do not record held-back emails as used) — not built
+- [x] Owner approved both first-morning protections: Preview check restricted to approved fictional journey/account, held-back and unsent emails release eligibility; no publication or schedule registration
+  - 88 automated tests pass, including arrival exactly once, changed-date eligibility after held-back sends, unapproved-address blocking and genuine-account isolation; independent review: 0 critical/high. No new emails or database writes; the scoped fictional journey remains archived and its account disabled.
 - [ ] Live Android acknowledgement test per the release checklist, on the owner's approval
 - [ ] Future, separate from Phase 3: invoice amendment history (changes to an invoice's amount are not logged) as a financial audit improvement
 - [ ] Deep security scan of the final saved version before publication
