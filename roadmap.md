@@ -109,6 +109,9 @@
 - [x] Revised Version 5 policy (live / being introduced / planned), pre-publication report and Phase 3 release checklist saved in Files (client-emails/)
 - [x] Owner chose publishing the payment confirmation correction on its own; completed 29 December 2026 at 01:52 UTC
 - [ ] Owner: approve revised Version 5 and its date; apply it to the privacy and account deletion pages only then
-- [ ] Scheduling engine test and live Android acknowledgement test per the release checklist, each on the owner's approval
+- [x] Scheduling engine test in Preview (29 December 2026, 02:06 UTC): 4 runs passed; one arrival-day email to the approved test address, repeat sent nothing, unapproved address held back; fictional journeys archived, test clients off; report in Files (client-emails/)
+- [ ] Owner: decide the protection for the live morning test (limit the first schedule to the fictional journey; do not record held-back emails as used) — not built
+- [ ] Live Android acknowledgement test per the release checklist, on the owner's approval
+- [ ] Future, separate from Phase 3: invoice amendment history (changes to an invoice's amount are not logged) as a financial audit improvement
 - [ ] Deep security scan of the final saved version before publication
 
