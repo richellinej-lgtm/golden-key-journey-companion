@@ -20,7 +20,7 @@ const linkClass = "text-navy underline decoration-gold underline-offset-4";
 
 const STEPS = [
   "Sign in to Golden Key Privé, on this website or in the app.",
-  "Open Account and choose “Delete my account”.",
+  "Open Account and choose “Delete my account”. You may give a reason, but you do not have to; the field can be left blank.",
   "Confirm with your password. Your request is recorded and shown on your Account screen.",
   `Your concierge reviews it and completes the deletion within ${DELETION_DAYS} days. You can withdraw the request until then.`,
   "When the deletion is completed, one confirmation email is sent to the address your account used. It is sent automatically; if that is not possible, your concierge sends it personally.",
@@ -32,7 +32,7 @@ function DeleteAccountPage() {
       <p className="eyebrow text-gold">{LEGAL_NAME} · Golden Key Privé</p>
       <h1 className="mt-3 text-4xl md:text-5xl">Delete your account</h1>
       <p className="mt-4 text-navy/70">
-        You can ask us to delete your Golden Key Privé account and the details connected to it at any time. This applies to the website and to the Android and iPhone apps.
+        You can ask us to delete your Golden Key Privé account and the details connected to it at any time. This applies to the website, to the Android app and, where available, to the iPhone app.
       </p>
 
       <section className="mt-12">
@@ -70,6 +70,9 @@ function DeleteAccountPage() {
           <ul className="mt-4 list-disc space-y-2 pl-5 leading-relaxed text-navy/80">
             {DELETED_ITEMS.map((x) => <li key={x}>{x}</li>)}
           </ul>
+          <p className="mt-4 leading-relaxed text-navy/80">
+            If you gave a reason, it is your own statement and cannot be rewritten by your concierge or an administrator. If you withdraw a request or it is not completed, the reason stays with that request until your account is deleted.
+          </p>
         </div>
         <div>
           <h2 className="text-2xl">What we must keep</h2>

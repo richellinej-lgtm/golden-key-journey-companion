@@ -124,3 +124,6 @@
 - [x] Owner approved the release sequence in principle (not publication) with seven conditions; plan version 2 and release readiness report saved in Files (client-emails/)
 - [ ] Pre-publication requirements: deep scan result of the release version read by the owner; legal review; mobile build verification; Version 5 approved with date (plus proposed "being tested" sentence)
 - [ ] After a successful morning test: pause the daily schedule; remove the fictional-journey restriction only inside approved Stage A, with a test that only day-before and arrival-day can send
+- [x] Owner approved the "being tested with fictional accounts" sentence (29 Dec 2026 UTC); Version 5 and the matching account deletion wording applied in Preview only, date still "[publication date]"; 88 tests pass
+- [x] Privacy legal review brief and mobile production build verification checklist saved in Files (client-emails/)
+- [ ] Owner decision: scan warning that a client who can open a journey could read the internal "Last notified" time directly
