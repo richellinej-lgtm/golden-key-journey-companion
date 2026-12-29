@@ -131,5 +131,6 @@
 - [ ] Deep security scan after the "Last notified" change
 - [x] Android app source located and reviewed read-only (29 Dec 2026 UTC): GitHub branch golden-key-prive-mobile, folder mobile/, version 1.4.0 (code 5), package com.goldenkeyconcierge.prive; report in Files (client-emails/android-app-source-verification-report.md)
 - [x] Owner supplied independent compiled APK inspection of Expo build 786dda06-aefc-4882-949c-331c28a315b8: Android 1.4.0 (5), package, API levels, permissions, SecureStore backup exclusions, OTA disabled and scoped SDK findings recorded in checklist v2 and readiness report v3; no rebuild or publication
-- [ ] Retain raw internal APK inspection evidence/checksum and build-to-source mapping; verify future production AAB and Play Data safety declarations separately, only after approval
+- [x] Independent APK evidence retained unchanged in Pre-publication review; checklist v3 records checksum, selected manifest/backup/DEX evidence and GitHub reference resolved to 076854312b3792d6acf6fc7af37a9780b2bb9746 (package/version/profile match)
+- [ ] Exact source-to-APK provenance remains open despite matching GitHub reference; future production AAB and Play Data safety verification remain separate, only after approval
 - [ ] Owner decision: the GitHub repository is public; make it private if not intended
