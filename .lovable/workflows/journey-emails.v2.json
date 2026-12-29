@@ -3,7 +3,7 @@
   "sdkVersion": "1.4.0",
   "workflowId": "journey-emails",
   "description": "Each morning, sends travellers the scheduled journey emails that belong to that day: seven days before arrival, the day before, arrival day, and the day after departure.",
-  "workflowVersion": "v1",
+  "workflowVersion": "v2",
   "inputSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "properties": {
@@ -51,7 +51,7 @@
         "label": "Find today's journey emails",
         "step": {
           "stepId": "find-due",
-          "description": "Reads the journeys whose dates make an email due today, counted as calendar days in Curaçao.\n- Seven days before the start, the day before the start, the start date, and the day after the end date.\n- Only published journeys; drafts, archived journeys and templates are skipped.\n- Only travellers whose client account is active, who have a sign-in, and whose access is granted or whose deposit is verified.\n- Leaves out anyone already handled for that email and journey.\n- A test run can be limited to one journey.",
+          "description": "Reads the journeys whose dates make an email due today, counted as calendar days in Curaçao.\n- Seven days before the start, the day before the start, the start date, and the day after the end date.\n- Only published journeys; drafts, archived journeys and templates are skipped.\n- Only travellers whose client account is active, who have a sign-in, and whose access is granted or whose deposit is verified.\n- Leaves out anyone already handled for that email and journey.\n- This first-morning test reads only the explicitly approved fictional journey, even when no journey is supplied.\n- Only the explicitly approved fictional account qualifies; genuine clients' sending records are untouched.",
           "executionPolicy": {
             "maxAttempts": 3,
             "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
@@ -67,7 +67,7 @@
           "groupId": "journey-email-recipients",
           "step": {
             "stepIdTemplate": "send-{item.id}",
-            "description": "Sends one scheduled journey email to one traveller, after checking everything again at that moment.\n- Sent only on its exact day: never early and never on a later day.\n- Sent at most once per traveller, journey and email.\n- While that email's switch is off, only the approved test addresses receive it; everyone else is listed under Not sent.\n- A fictional test journey can only reach the approved test addresses.\n- A traveller who unsubscribed, or whose address bounced, is skipped and listed under Not sent.\n- If the email service is limiting sends, waits one minute and tries once more; a failure is listed under Not sent.",
+            "description": "Sends one scheduled journey email to one traveller, after checking everything again at that moment.\n- Sent only on its exact day: never early and never on a later day.\n- Sent at most once per traveller, journey and email; held-back and unsent emails do not consume future eligibility.\n- While that email's switch is off, only the approved test addresses receive it; everyone else is listed under Not sent.\n- A fictional test journey can only reach the approved test addresses.\n- A traveller who unsubscribed, or whose address bounced, is skipped and listed under Not sent.\n- If the email service is limiting sends, waits one minute and tries once more; a failure is listed under Not sent.",
             "executionPolicy": {
               "maxAttempts": 1,
               "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
