@@ -92,10 +92,10 @@
 - [ ] Owner: confirm receipt of the four Phase 3 emails, review Version 4 wording, approve publishing and each activation separately
 - [ ] First genuine Stage 1 event report: waits on a genuine payment or deletion; no event created for testing
 
-## Payment confirmation privacy correction (approved 28 December 2026, Curaçao; not published)
+## Payment confirmation privacy correction (approved and published 28 December 2026, Curaçao)
 - [x] Confirmations only to a verified sign-in address; unactivated clients: payment recorded, email suppressed, administrator told, listed under Email activity, never sent later
 - [x] 83 automated tests, 17 fictional scenario checks, 4 screen checks; fictional journey archived, test clients switched off
-- [ ] Owner: approve publishing this correction (the live site still uses the earlier rule)
+- [x] Published on its own at 01:52 UTC on 29 December 2026 (commit fe13838), with no Phase 3 application code; complete Phase 3 work then restored in Preview (commit b19f182), unpublished
 
 ## Version 5 privacy policy (review requested 28 December 2026, Curaçao; not published)
 - [x] Clean Version 5 text and review report saved in Files (client-emails/)
@@ -107,7 +107,7 @@
 ## Pre-publication items (requested 28 December 2026, Curaçao; nothing published)
 - [x] Account deletion also removes email notes, once-only sending records and the welcome date, also for a profile kept for its invoices (database rule, in effect; 18 fictional checks; rollback in Files account-deletion/)
 - [x] Revised Version 5 policy (live / being introduced / planned), pre-publication report and Phase 3 release checklist saved in Files (client-emails/)
-- [ ] Owner: choose how the payment confirmation correction is published (with Phase 3 dormant, or on its own)
+- [x] Owner chose publishing the payment confirmation correction on its own; completed 29 December 2026 at 01:52 UTC
 - [ ] Owner: approve revised Version 5 and its date; apply it to the privacy and account deletion pages only then
 - [ ] Scheduling engine test and live Android acknowledgement test per the release checklist, each on the owner's approval
 - [ ] Deep security scan of the final saved version before publication
