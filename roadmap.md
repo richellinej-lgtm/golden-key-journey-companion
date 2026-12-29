@@ -134,3 +134,9 @@
 - [x] Independent APK evidence retained unchanged in Pre-publication review; checklist v3 records checksum, selected manifest/backup/DEX evidence and GitHub reference resolved to 076854312b3792d6acf6fc7af37a9780b2bb9746 (package/version/profile match)
 - [ ] Exact source-to-APK provenance remains open despite matching GitHub reference; future production AAB and Play Data safety verification remain separate, only after approval
 - [ ] Owner decision: the GitHub repository is public; make it private if not intended
+
+## Separate release tracks (29 Dec 2026 UTC; documentation only)
+- [x] Readiness report v4, mobile checklist v4 and controlled plan v3 saved in Pre-publication review; APK inspection and GitHub findings retained, no completed tests repeated
+- [ ] Web / Phase 3: legal and accurate policy review/date, final web security clearance, separately approved timestamp Steps C/D with transition reconciliation; then approved dormant publication, existing internal-APK acknowledgement test, schedule/morning test, pause, separately approved Stage A
+- [ ] Android Google Play: approved production build after dependency issue resolution; successful AAB, exact final-AAB source-to-binary provenance, signing/final-artifact/device verification and truthful store/privacy/deletion disclosures; separate submission/release approval
+- Shared gates: existing-app compatibility of Lovable Cloud changes and accurate public privacy/deletion information. Production AAB completion is not a web gate; Phase 3 timed-email activation is not an Android gate unless specifically promised.
