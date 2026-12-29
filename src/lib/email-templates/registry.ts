@@ -5,6 +5,10 @@ import { template as accessActivated } from './access-activated'
 import { template as itineraryUpdate } from './itinerary-update'
 import { template as requestAcknowledgement } from './request-acknowledgement'
 import { template as deletionConfirmation } from './deletion-confirmation'
+import { template as journeySevenDays } from './journey-seven-days'
+import { template as journeyTomorrow } from './journey-tomorrow'
+import { template as journeyArrival } from './journey-arrival'
+import { template as journeyReview } from './journey-review'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -30,4 +34,8 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'itinerary-update': itineraryUpdate,
   'request-acknowledgement': requestAcknowledgement,
   'deletion-confirmation': deletionConfirmation,
+  'journey-seven-days': journeySevenDays,
+  'journey-tomorrow': journeyTomorrow,
+  'journey-arrival': journeyArrival,
+  'journey-review': journeyReview,
 }

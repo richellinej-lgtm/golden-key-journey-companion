@@ -73,7 +73,7 @@ export async function deliver(
 }
 
 /** Writes down an email that was not sent, for the administrator's Email activity screen. No address or content is stored. */
-async function note(admin: Db, kind: EmailKind, outcome: EmailOutcome, clientId: string, tripId: string | null = null): Promise<void> {
+export async function note(admin: Db, kind: EmailKind, outcome: EmailOutcome, clientId: string, tripId: string | null = null): Promise<void> {
   if (!shouldNote(kind, outcome)) return;
   const { error } = await admin.from("client_email_notices").insert({ kind, outcome, client_id: clientId, trip_id: tripId });
   if (error) console.error(`[client-email] could not record a ${kind} notice:`, error.message);
@@ -85,7 +85,7 @@ export async function assertAdmin(db: Db, userId: string): Promise<void> {
 }
 
 /** The verified address an account signs in with. */
-async function signInEmail(admin: Db, userId: string): Promise<string | null> {
+export async function signInEmail(admin: Db, userId: string): Promise<string | null> {
   const { data } = await admin.auth.admin.getUserById(userId);
   const u = data.user;
   return u?.email && u.email_confirmed_at ? u.email : null;
@@ -106,17 +106,24 @@ export async function sendWelcome(admin: Db, userId: string): Promise<EmailOutco
   return outcome;
 }
 
-/** Request acknowledgement: the caller's own request, only at the moment it is sent. */
-export async function acknowledgeRequest(db: Db, admin: Db, userId: string, requestId: string): Promise<EmailOutcome> {
+/**
+ * Request acknowledgement: only at the moment the request is sent, and only once, whichever app sent it.
+ * The website passes the signed-in client (userId) and reads as that client; the database notification passes null
+ * and reads with the service client, after its one-time code was checked.
+ * Requests that existed before this was installed have no once-only record and are never acknowledged.
+ */
+export async function acknowledgeRequest(db: Db, admin: Db, userId: string | null, requestId: string): Promise<EmailOutcome> {
   const { data: r } = await db
     .from("experience_requests")
     .select("id, user_id, trip_id, created_at, preferred_date, guests, experiences(title), trips(title)")
     .eq("id", requestId)
     .maybeSingle();
-  if (!r || r.user_id !== userId || !isRecent(r.created_at)) return "not_eligible";
-  const { data: c } = await db.from("clients").select("id, full_name, access_enabled").eq("user_id", userId).maybeSingle();
+  if (!r || (userId !== null && r.user_id !== userId) || !isRecent(r.created_at)) return "not_eligible";
+  const { data: c } = await db.from("clients").select("id, full_name, access_enabled").eq("user_id", r.user_id).maybeSingle();
   if (!c || !c.access_enabled) return "not_eligible";
-  const outcome = await deliver("request-acknowledgement", await signInEmail(admin, userId), {
+  const { data: claimed } = await admin.from("request_acknowledgements").update({ claimed_at: new Date().toISOString() }).eq("request_id", r.id).is("claimed_at", null).select("request_id");
+  if (!claimed?.length) return "already";
+  const outcome = await deliver("request-acknowledgement", await signInEmail(admin, r.user_id), {
     key: `request-ack-${r.id}`,
     data: {
       name: c.full_name,
@@ -128,6 +135,13 @@ export async function acknowledgeRequest(db: Db, admin: Db, userId: string, requ
   });
   await note(admin, "request", outcome, c.id, r.trip_id);
   return outcome;
+}
+
+/** The database's notification of a new request: accepted only with the one-time code the database wrote for that request. */
+export async function acknowledgeRequestFromDatabase(admin: Db, requestId: string, token: string): Promise<"refused" | EmailOutcome> {
+  const { data: m } = await admin.from("request_acknowledgements").select("token").eq("request_id", requestId).maybeSingle();
+  if (!m || m.token !== token) return "refused";
+  return acknowledgeRequest(admin, admin, null, requestId);
 }
 
 /** Payment confirmation: only for a payment the calling administrator has just recorded, only to the invoice's client or the chosen payer. */

@@ -9,8 +9,11 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import path from "node:path";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { workflowsPlugin } from "@lovable.dev/workflows-sdk/vite";
 
 export default defineConfig({
+  // Generates the route and manifests for the workflows in src/lib/workflows.
+  plugins: [workflowsPlugin()],
   vite: {
     resolve: {
       // React Email needs the hoisted entities 4.5.0; match the root exactly.
