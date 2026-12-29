@@ -27,9 +27,11 @@ import { Route as AuthenticatedAdminEmailsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminRequestsRouteImport } from './routes/_authenticated/admin/requests'
 import { Route as AuthenticatedTripsIndexRouteImport } from './routes/_authenticated/trips.index'
 import { Route as AuthenticatedTripsTripIdRouteImport } from './routes/_authenticated/trips.$tripId'
+import { Route as ApiPublicRequestAcknowledgementRouteImport } from './routes/api/public/request-acknowledgement'
 import { Route as AuthenticatedAdminPreviewTripIdRouteImport } from './routes/_authenticated/admin/preview.$tripId'
 import { Route as AuthenticatedAdminTripsIndexRouteImport } from './routes/_authenticated/admin/trips.index'
 import { Route as AuthenticatedAdminTripsTripIdRouteImport } from './routes/_authenticated/admin/trips.$tripId'
+import { Route as ApiWorkflowsWorkflowIdStepsRouteImport } from './routes/api/workflows/$workflowId/steps'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -130,6 +132,12 @@ const AuthenticatedTripsTripIdRoute =
     path: '/trips/$tripId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicRequestAcknowledgementRoute =
+  ApiPublicRequestAcknowledgementRouteImport.update({
+    id: '/api/public/request-acknowledgement',
+    path: '/api/public/request-acknowledgement',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedAdminPreviewTripIdRoute =
   AuthenticatedAdminPreviewTripIdRouteImport.update({
     id: '/preview/$tripId',
@@ -147,6 +155,12 @@ const AuthenticatedAdminTripsTripIdRoute =
     id: '/trips/$tripId',
     path: '/trips/$tripId',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const ApiWorkflowsWorkflowIdStepsRoute =
+  ApiWorkflowsWorkflowIdStepsRouteImport.update({
+    id: '/api/workflows/$workflowId/steps',
+    path: '/api/workflows/$workflowId/steps',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   id: '/lovable/email/auth/preview',
@@ -181,10 +195,12 @@ export interface FileRoutesByFullPath {
   '/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/admin/requests': typeof AuthenticatedAdminRequestsRoute
   '/trips/$tripId': typeof AuthenticatedTripsTripIdRoute
+  '/api/public/request-acknowledgement': typeof ApiPublicRequestAcknowledgementRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/trips/': typeof AuthenticatedTripsIndexRoute
   '/admin/preview/$tripId': typeof AuthenticatedAdminPreviewTripIdRoute
   '/admin/trips/$tripId': typeof AuthenticatedAdminTripsTripIdRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -205,10 +221,12 @@ export interface FileRoutesByTo {
   '/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/admin/requests': typeof AuthenticatedAdminRequestsRoute
   '/trips/$tripId': typeof AuthenticatedTripsTripIdRoute
+  '/api/public/request-acknowledgement': typeof ApiPublicRequestAcknowledgementRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/trips': typeof AuthenticatedTripsIndexRoute
   '/admin/preview/$tripId': typeof AuthenticatedAdminPreviewTripIdRoute
   '/admin/trips/$tripId': typeof AuthenticatedAdminTripsTripIdRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -232,10 +250,12 @@ export interface FileRoutesById {
   '/_authenticated/admin/emails': typeof AuthenticatedAdminEmailsRoute
   '/_authenticated/admin/requests': typeof AuthenticatedAdminRequestsRoute
   '/_authenticated/trips/$tripId': typeof AuthenticatedTripsTripIdRoute
+  '/api/public/request-acknowledgement': typeof ApiPublicRequestAcknowledgementRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/trips/': typeof AuthenticatedTripsIndexRoute
   '/_authenticated/admin/preview/$tripId': typeof AuthenticatedAdminPreviewTripIdRoute
   '/_authenticated/admin/trips/$tripId': typeof AuthenticatedAdminTripsTripIdRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -259,10 +279,12 @@ export interface FileRouteTypes {
     | '/admin/emails'
     | '/admin/requests'
     | '/trips/$tripId'
+    | '/api/public/request-acknowledgement'
     | '/admin/'
     | '/trips/'
     | '/admin/preview/$tripId'
     | '/admin/trips/$tripId'
+    | '/api/workflows/$workflowId/steps'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -283,10 +305,12 @@ export interface FileRouteTypes {
     | '/admin/emails'
     | '/admin/requests'
     | '/trips/$tripId'
+    | '/api/public/request-acknowledgement'
     | '/admin'
     | '/trips'
     | '/admin/preview/$tripId'
     | '/admin/trips/$tripId'
+    | '/api/workflows/$workflowId/steps'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -309,10 +333,12 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/emails'
     | '/_authenticated/admin/requests'
     | '/_authenticated/trips/$tripId'
+    | '/api/public/request-acknowledgement'
     | '/_authenticated/admin/'
     | '/_authenticated/trips/'
     | '/_authenticated/admin/preview/$tripId'
     | '/_authenticated/admin/trips/$tripId'
+    | '/api/workflows/$workflowId/steps'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -327,6 +353,8 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SupportRoute: typeof SupportRoute
+  ApiPublicRequestAcknowledgementRoute: typeof ApiPublicRequestAcknowledgementRoute
+  ApiWorkflowsWorkflowIdStepsRoute: typeof ApiWorkflowsWorkflowIdStepsRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -460,6 +488,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTripsTripIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/request-acknowledgement': {
+      id: '/api/public/request-acknowledgement'
+      path: '/api/public/request-acknowledgement'
+      fullPath: '/api/public/request-acknowledgement'
+      preLoaderRoute: typeof ApiPublicRequestAcknowledgementRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/preview/$tripId': {
       id: '/_authenticated/admin/preview/$tripId'
       path: '/preview/$tripId'
@@ -480,6 +515,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/trips/$tripId'
       preLoaderRoute: typeof AuthenticatedAdminTripsTripIdRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/api/workflows/$workflowId/steps': {
+      id: '/api/workflows/$workflowId/steps'
+      path: '/api/workflows/$workflowId/steps'
+      fullPath: '/api/workflows/$workflowId/steps'
+      preLoaderRoute: typeof ApiWorkflowsWorkflowIdStepsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/lovable/email/auth/preview': {
       id: '/lovable/email/auth/preview'
@@ -562,6 +604,8 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SupportRoute: SupportRoute,
+  ApiPublicRequestAcknowledgementRoute: ApiPublicRequestAcknowledgementRoute,
+  ApiWorkflowsWorkflowIdStepsRoute: ApiWorkflowsWorkflowIdStepsRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
