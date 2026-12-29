@@ -130,5 +130,6 @@
 - [ ] "Last notified" step C (publication) and step D (clearing trips.itinerary_notified_at after C): each waits on the owner's separate approval
 - [ ] Deep security scan after the "Last notified" change
 - [x] Android app source located and reviewed read-only (29 Dec 2026 UTC): GitHub branch golden-key-prive-mobile, folder mobile/, version 1.4.0 (code 5), package com.goldenkeyconcierge.prive; report in Files (client-emails/android-app-source-verification-report.md)
-- [ ] Owner: from Expo and Play Console, confirm which build is distributed, its final permission list and the Data safety form (steps in the report); or upload the .apk here for checking
+- [x] Owner supplied independent compiled APK inspection of Expo build 786dda06-aefc-4882-949c-331c28a315b8: Android 1.4.0 (5), package, API levels, permissions, SecureStore backup exclusions, OTA disabled and scoped SDK findings recorded in checklist v2 and readiness report v3; no rebuild or publication
+- [ ] Retain raw internal APK inspection evidence/checksum and build-to-source mapping; verify future production AAB and Play Data safety declarations separately, only after approval
 - [ ] Owner decision: the GitHub repository is public; make it private if not intended
