@@ -117,3 +117,7 @@
 - [ ] Deep security scan of the final saved version before publication
 - [x] Owner confirmed 28 Dec 2026 (Curaçao): four scheduled test emails, the Exclusions scenario email and the request acknowledgement received; recipient-side verification complete
 - [x] Scheduling engine repeated in Preview with both protections (4 manual runs, 0 due, no email, records unchanged); held-back eligibility and genuine-journey exclusion verified by automated tests only
+- [x] Owner confirmed exactly one arrival-day email from the engine test; Section 2 of the release checklist marked completed with its five documented limitations (29 Dec 2026 UTC)
+- [x] Final controlled publication plan saved in Files (client-emails/phase-3-controlled-publication-plan.md): publish dormant, Android test, register schedule, first morning test, staged activation
+- [ ] Owner: approve the publication plan; then Approval A (publish Phase 3 dormant) only after Version 5 is approved and the deep scan of the final version is read
+- [ ] Before activation Stage A: remove the first-morning restriction (src/lib/timed-email-test-scope.ts) as its own tested, approved publication
