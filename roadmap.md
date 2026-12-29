@@ -96,3 +96,10 @@
 - [x] Confirmations only to a verified sign-in address; unactivated clients: payment recorded, email suppressed, administrator told, listed under Email activity, never sent later
 - [x] 83 automated tests, 17 fictional scenario checks, 4 screen checks; fictional journey archived, test clients switched off
 - [ ] Owner: approve publishing this correction (the live site still uses the earlier rule)
+
+## Version 5 privacy policy (review requested 28 December 2026, Curaçao; not published)
+- [x] Clean Version 5 text and review report saved in Files (client-emails/)
+- [ ] Owner: choose how website statistics treat signed-in pages (click recording)
+- [ ] Owner: obtain the developer's component and permission list for the released Android build (and iPhone, if any)
+- [ ] Owner: legal review of legal bases, international transfers and privacy rights
+- [ ] Owner: approve Version 5 and its publication date
