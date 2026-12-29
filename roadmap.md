@@ -115,4 +115,5 @@
 - [ ] Live Android acknowledgement test per the release checklist, on the owner's approval
 - [ ] Future, separate from Phase 3: invoice amendment history (changes to an invoice's amount are not logged) as a financial audit improvement
 - [ ] Deep security scan of the final saved version before publication
-
+- [x] Owner confirmed 28 Dec 2026 (Curaçao): four scheduled test emails, the Exclusions scenario email and the request acknowledgement received; recipient-side verification complete
+- [x] Scheduling engine repeated in Preview with both protections (4 manual runs, 0 due, no email, records unchanged); held-back eligibility and genuine-journey exclusion verified by automated tests only
