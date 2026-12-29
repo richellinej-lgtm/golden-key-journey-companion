@@ -127,3 +127,6 @@
 - [x] Owner approved the "being tested with fictional accounts" sentence (29 Dec 2026 UTC); Version 5 and the matching account deletion wording applied in Preview only, date still "[publication date]"; 88 tests pass
 - [x] Privacy legal review brief and mobile production build verification checklist saved in Files (client-emails/)
 - [ ] Owner decision: scan warning that a client who can open a journey could read the internal "Last notified" time directly
+- [x] Android app source located and reviewed read-only (29 Dec 2026 UTC): GitHub branch golden-key-prive-mobile, folder mobile/, version 1.4.0 (code 5), package com.goldenkeyconcierge.prive; report in Files (client-emails/android-app-source-verification-report.md)
+- [ ] Owner: from Expo and Play Console, confirm which build is distributed, its final permission list and the Data safety form (steps in the report); or upload the .apk here for checking
+- [ ] Owner decision: the GitHub repository is public; make it private if not intended
