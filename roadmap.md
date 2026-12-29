@@ -103,3 +103,12 @@
 - [ ] Owner: obtain the developer's component and permission list for the released Android build (and iPhone, if any)
 - [ ] Owner: legal review of legal bases, international transfers and privacy rights
 - [ ] Owner: approve Version 5 and its publication date
+
+## Pre-publication items (requested 28 December 2026, Curaçao; nothing published)
+- [x] Account deletion also removes email notes, once-only sending records and the welcome date, also for a profile kept for its invoices (database rule, in effect; 18 fictional checks; rollback in Files account-deletion/)
+- [x] Revised Version 5 policy (live / being introduced / planned), pre-publication report and Phase 3 release checklist saved in Files (client-emails/)
+- [ ] Owner: choose how the payment confirmation correction is published (with Phase 3 dormant, or on its own)
+- [ ] Owner: approve revised Version 5 and its date; apply it to the privacy and account deletion pages only then
+- [ ] Scheduling engine test and live Android acknowledgement test per the release checklist, each on the owner's approval
+- [ ] Deep security scan of the final saved version before publication
+
