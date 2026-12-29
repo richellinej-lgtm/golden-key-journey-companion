@@ -44,7 +44,7 @@ function PrivacyPage() {
       <p className="eyebrow text-gold">{LEGAL_NAME} · Sint Maarten</p>
       <h1 className="mt-3 text-4xl md:text-5xl">Privacy policy</h1>
       <p className="mt-4 text-navy/70">
-        This policy covers the Golden Key Privé website at goldenkeyjourney.com and the Golden Key Privé apps for Android and iPhone. Last updated 28 December 2026.
+        This policy covers the Golden Key Privé website at goldenkeyjourney.com and the Golden Key Privé apps for Android and, where available, iPhone. Last updated: [publication date].
       </p>
 
       <div className="mt-12 space-y-10">
@@ -72,18 +72,27 @@ function PrivacyPage() {
               <><strong>Security and technical records.</strong> Each time you sign in, and each time the website or the app contacts our servers, the following is recorded automatically: your IP address, a description of your browser or device, the time, the address requested and, when you are signed in, your account number. An approximate location (city, region and country) is worked out from the IP address. Each sign-in session also keeps the IP address and device description with your account.</>,
             ]}
           />
-          <p>We do not collect card or bank details, your precise (GPS) location, your contacts, or advertising identifiers. The apps and the website never ask for your location; the approximate location above comes only from the IP address.</p>
+          <p>We do not collect card or bank details, your precise (GPS) location, your contacts, or advertising identifiers. The website never asks for your location; the approximate location above comes only from the IP address. For the mobile apps, see "The mobile apps" below.</p>
         </Section>
 
         <Section title="Why we use it">
           <p>Only to arrange and look after your journey: to build your itinerary, make reservations in your name, show you what has been arranged, record what has been paid and answer your requests. We do not advertise to you, profile you or sell your information.</p>
-          <p>We email you only about your own account and journeys: your invitation and password emails, a welcome when your account is activated, a confirmation when we have verified a payment from you, a notice when a journey opens for you, a notice when your concierge tells you the itinerary has been updated, an acknowledgement of an experience request, and a confirmation when your account has been deleted. We do not send newsletters or advertising.</p>
+          <p>We email you only about your own account and journeys. We do not send newsletters or advertising.</p>
+          <p><strong>Emails in use today.</strong> Your invitation and password emails; a confirmation when we have verified a payment from you, sent only to the email address you have verified for your own account; and a confirmation when your account has been deleted.</p>
+          <p><strong>Emails being introduced.</strong> These have been prepared and are being introduced in stages. Until each one starts, it is not sent to clients: a welcome when your account is activated, a notice when a journey opens for you, a notice when your concierge tells you the itinerary has been updated, and an acknowledgement of an experience request sent from the website or the Android app. The acknowledgement only says that your request was received; it does not confirm availability, a reservation or a booking.</p>
+          <p><strong>Journey emails planned, not yet in use.</strong> We plan to send four personalized journey emails: seven days before arrival, the day before arrival, on arrival day and the day after departure. They are currently being tested with fictional accounts only and are not sent to clients. Once they start, they will use your name, the journey title, destination and travel dates, with a way to reach your concierge. A daily check will run in the 9:00 AM hour in America/Curacao, for all destinations, including cruises. Only active, authorized travellers on eligible published journeys will receive them. They will never be sent for past dates, and each at most once per traveller and journey. When dates change, remaining emails will follow the new dates; an email already sent is not repeated. Unpublished, archived, cancelled and fictional test journeys are excluded.</p>
+          <p>
+            The planned post-departure email may invite you to leave a review on the{" "}
+            <a href="https://g.page/r/CWTCrkVchVFREBI/review" className={linkClass} target="_blank" rel="noreferrer">official Golden Key Concierge Google profile</a>. Leaving a review is entirely optional and has no effect on your journey or access. The link opens Google's own site, under{" "}
+            <a href="https://policies.google.com/privacy" className={linkClass} target="_blank" rel="noreferrer">Google's privacy policy</a>. We do not include your name, email address, journey details or any other client information in that link, and we do not send your details to Google as part of the invitation.
+          </p>
+          <p>We will update the date at the top of this policy when an email listed as being introduced or planned starts.</p>
           <p>These emails may contain limited information about your journey, a payment or an experience request: for example the name and dates of a journey, the amount, date and reference of a verified payment with the remaining balance, or the experience, date and number of guests you asked for. Detailed itineraries and private travel documents are not sent by email; they remain available only in your secure portal after you sign in.</p>
           <p>The security and technical records are used only to keep accounts secure and to find and fix faults.</p>
         </Section>
 
         <Section title="Who can see it">
-          <p>You, and the Golden Key Concierge team members looking after your journey. Other clients never see your journey, documents or payments. Travellers on the same booking see the shared itinerary and shared invoices, never each other's individual invoices. A payment confirmation is emailed only to the client the invoice belongs to or, for a shared invoice, to the person who paid; other travellers on the booking do not receive it.</p>
+          <p>You, and the Golden Key Concierge team members looking after your journey. Other clients never see your journey, documents or payments. Travellers on the same booking see the shared itinerary and shared invoices, never each other's individual invoices. A payment confirmation is emailed only to the client the invoice belongs to or, for a shared invoice, to the person who paid; other travellers on the booking do not receive it. It is sent only to the email address that client has verified for their own account, never to a contact address that has not been verified. If you have not yet activated your account, we record your payment as usual, no confirmation email is sent, also not later when you activate your account, and your concierge confirms the payment to you personally.</p>
           <p>Private documents and photos are never public. They open only through a link created for you when you tap them, which stops working after a few minutes.</p>
         </Section>
 
@@ -108,7 +117,7 @@ function PrivacyPage() {
 
         <Section title="Emails and unsubscribing">
           <p>Replies to our emails go to <a href={`mailto:${PRIVACY_EMAIL}`} className={linkClass}>{PRIVACY_EMAIL}</a> and are read by the Golden Key Concierge team.</p>
-          <p>The welcome, journey access, itinerary update and request acknowledgement emails have an unsubscribe link at the bottom. If you unsubscribe, you stop receiving those emails; you can subscribe again from the same link.</p>
+          <p>The emails listed above as being introduced or planned have an unsubscribe link at the bottom: the welcome, journey access, itinerary update and request acknowledgement emails, and the four journey emails around your travel dates. If you unsubscribe, you stop receiving all of those emails; you can subscribe again from the same link.</p>
           <p>Essential service emails remain enabled after you unsubscribe: invitation and password emails, payment confirmations and the confirmation of an account deletion. You need them to use your account or as a record, so they have no unsubscribe link. They remain subject to email delivery restrictions: if an email to your address was returned as undeliverable or reported as spam, our email service may stop delivering to that address, and your concierge will then contact you personally.</p>
           <p>Unsubscribing does not change your journeys or your access; everything remains available in your portal.</p>
         </Section>
@@ -120,51 +129,57 @@ function PrivacyPage() {
         </Section>
 
         <Section title="Website statistics and cookies">
-          <p><strong>This section applies to the website only.</strong> Website analytics, Google Fonts and website cookies are separate from native mobile app activity.</p>
-          <p>The Android 1.4 app is a native Expo React Native application. No dedicated advertising, analytics or crash-reporting SDK has been identified in its reviewed source. The reviewed source also does not show use of the website's visitor statistics, Google Fonts or cookies. Final production build verification remains outstanding, so these statements describe the reviewed source and are not a guarantee about the final production build.</p>
-          <p>The reviewed Android app source uses our servers to sign you in, show your journeys, documents and invoices, send your experience requests and handle an account deletion request. The security and technical records above apply to those requests.</p>
-          <p>Our website uses Lovable's visitor analytics. It uses no cookies, stores nothing on your device, does not keep IP addresses and does not identify you. Lovable collects this data for us. <a href="https://lovable.dev/privacy" className={linkClass} target="_blank" rel="noreferrer">Lovable's privacy policy</a> explains how it handles it.</p>
-          <p>It records the pages visited, where visitors came from, their country, browser, operating system and device type, how long they stay, how fast pages load, errors, and which buttons and links are clicked. Detailed data is kept for 90 days and daily summaries for a year.</p>
-          <p>We record clicks and other actions for every visitor, unless your browser sends a Global Privacy Control signal. We count basic visit statistics for every visitor: pages visited, time on page, page speed and errors. This uses no cookies and doesn't identify you.</p>
-          <p>These statistics also run on the signed-in pages of the website. They are not connected to your account, but the page address recorded can include the internal number of a journey.</p>
+          <p><strong>This section applies to the website only.</strong> Activity in the mobile apps is described under "The mobile apps" below.</p>
+          <p>We do not use visitor statistics, analytics or advertising tools on the website, on its public pages or on its signed-in pages. Page visits, clicks, journey numbers and page addresses are not recorded for statistics. Visitor statistics were used until 28 December 2026 and were switched off on that date; what was collected before then expires as described under "How long we keep it". It used no cookies and did not identify visitors.</p>
+          <p>The security and technical records described under "What we collect" are separate from statistics and continue, because they are needed to keep accounts secure and to find and fix faults.</p>
+          <p>The website loads its typefaces from Google Fonts, as described under "Services that receive your details".</p>
           <p>Our hosting provider sets one strictly necessary cookie. It makes sure every page you load comes from the same version of the site. It holds no information about you and expires within 7 days.</p>
           <p>When you sign in, your sign-in session is kept in your browser or on your phone so you stay signed in. Signing out removes it.</p>
+        </Section>
+
+        <Section title="The mobile apps">
+          <p>The Android app is a native application built with Expo React Native. According to its reviewed source, it contains no dedicated advertising, analytics or crash-reporting component and does not use Google Fonts or website cookies. The app is specified to ask for no access to your location, contacts, camera, microphone or photo library. These statements describe the reviewed source and the specification. The final build distributed through Google Play has not been independently verified against them, and we will update this policy if that verification shows anything different.</p>
+          <p>The app uses our servers to sign you in, show your journeys, documents and invoices, send your experience requests and handle an account deletion request. The security and technical records described under "What we collect" apply to those requests.</p>
+          <p>Where an iPhone app is available, the same applies to it once its build has been verified; until then, this policy makes no separate statement about the contents of the iPhone app.</p>
         </Section>
 
         <Section title="How long we keep it">
           <List
             items={[
+              "The reason you give with an account deletion request, if any: until your account deletion is completed.",
               "Your account, profile, journeys and documents: for as long as reasonably necessary to provide our services, administer your account, resolve disputes and meet applicable legal and accounting obligations.",
               "Invoices and verified payment records: for as long as accounting and tax law require, even after your account is deleted, without your contact details.",
               "Booking records needed for contracts with suppliers or to resolve a dispute: for the applicable limitation period.",
-              "Website statistics: 90 days in detail, one year as daily summaries.",
+              "Website statistics collected before they were switched off on 28 December 2026: 90 days in detail, one year as daily summaries.",
               "Sign-in sessions, with their IP address and device description: until you sign out, the session expires or your account is deleted.",
-              "Email records, what our team can see: the delivery history shown to the Golden Key Concierge team covers the last 14 days. Older entries are no longer visible to us.",
-              "Email records, what our hosting provider holds: the provider keeps its own copy of these records. It does not publish how long, so we cannot state a period. The 14 days above is how far back our team can look; it is not the date on which the provider deletes the records.",
+              <><strong>Email records — what our team can see:</strong> the delivery history shown to the Golden Key Concierge team covers the last 14 days. Older entries are no longer visible to us.</>,
+              <><strong>Email records — what our hosting provider holds:</strong> the provider keeps its own copy of these records. It does not publish how long, so we cannot state a period. The 14 days above is how far back our team can look; it is not the date on which the provider deletes the records.</>,
               "The list of unsubscribed and undeliverable addresses: for as long as it is needed to stop emails to those addresses.",
-              "Notes about an email that was held back or could not be sent: with your client profile, until it is deleted.",
+              "Notes about an email that was held back or could not be sent, and the once-only sending records: until your client profile is deleted or your account deletion is completed, whichever comes first.",
               "Security logs kept by our hosting provider: on the provider's own schedule. It does not publish a period, so we cannot state one.",
               "Database backups: about 14 days, according to our hosting provider's documentation.",
             ]}
           />
           <p>We review client records manually and delete them manually when they are no longer needed, including through the account deletion process. There is no automatic deletion schedule for client records.</p>
+          <p>We keep a once-only record for each new experience request so that its acknowledgement cannot be sent twice; it is removed when the request is deleted. Once the planned journey emails are in use, we will keep a similar once-only record of which traveller and journey each email belongs to, its type, due date and sending result, without a copy of its content.</p>
         </Section>
 
         <Section title="Deleting your account">
           <p>
             You can ask us to delete your account at any time, from the Account screen in the app or the website, or from our{" "}
-            <Link to="/delete-account" className={linkClass}>account deletion page</Link>. We complete requests within {DELETION_DAYS} days. That page lists exactly what is deleted and what we must keep.
+            <Link to="/delete-account" className={linkClass}>account deletion page</Link>. You may give a reason, but you do not have to; the field can be left blank. We complete requests within {DELETION_DAYS} days. That page lists exactly what is deleted and what we must keep.
           </p>
           <p>Private documents of a journey on which you were the only traveller are deleted with your account. We keep them only for one of these reasons, which is recorded with your request:</p>
           <List items={Object.values(KEEP_REASONS)} />
           <p>Golden Key Concierge reviews documents kept for one of these reasons and deletes them by hand when the documented reason for retention no longer applies; deletion is not automatic.</p>
           <p>When the deletion is completed, one confirmation email is sent to the address your account used. It is sent automatically; if that is not possible, your concierge sends it personally. It names the reason if any documents were kept. It is the last email we send to that address about your account.</p>
-          <p>A deletion cannot reach the backups and security logs described above straight away; they expire on their own schedule. Emails and WhatsApp conversations with your concierge are held outside the app and are not removed by an account deletion.</p>
-          <p>The email records described above, including the record of your deletion confirmation, are held by our hosting provider. Deleting your account does not automatically remove these provider-held records. Write to us if you have a question about them.</p>
+          <p>A deletion cannot reach the backups and security logs described above straight away; they expire on their own schedule. Emails and WhatsApp conversations with your concierge are held outside the app and are not removed by an account deletion. The email records described above, including the record of your deletion confirmation, are held by our hosting provider. Deleting your account does not automatically remove these provider-held records. Write to us if you have a question about them.</p>
+          <p>When the deletion is completed, your sign-in, your profile, your journey assignments, your experience requests, the reason you gave, the notes about emails to you that were held back or could not be sent and the once-only sending records are removed. Where we must keep your invoices, your profile is kept without your name and contact details, and nothing else stays attached to it apart from those invoices and payment records. Itineraries of your journeys remain as booking records without a link to your profile; they are reviewed and deleted by hand as described under "How long we keep it".</p>
+          <p>If you gave a reason, it is your own statement and cannot be rewritten by your concierge or an administrator. If you withdraw a request or it is not completed, the reason stays with that request until your account is deleted.</p>
         </Section>
 
         <Section title="Your choices">
-          <p>You may ask to see the details we hold about you, to have them corrected, to receive a copy, or to object to how we use them. Write to <a href={`mailto:${PRIVACY_EMAIL}`} className={linkClass}>{PRIVACY_EMAIL}</a>. You may also complain to the data protection authority where you live.</p>
+          <p>You may ask to see the details we hold about you, to have them corrected, to receive a copy, to have your account deleted as described above, or to object to how we use them. Write to <a href={`mailto:${PRIVACY_EMAIL}`} className={linkClass}>{PRIVACY_EMAIL}</a>. You may also complain to the data protection authority where you live.</p>
         </Section>
 
         <Section title="Changes to this policy">
