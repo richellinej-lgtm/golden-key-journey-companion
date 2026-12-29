@@ -113,6 +113,18 @@ export function itineraryCooldownLeft(lastNotifiedAt: string | null | undefined,
   return Math.max(0, Math.ceil((t + ITINERARY_COOLDOWN_MINUTES * 60_000 - now.getTime()) / 60_000));
 }
 
+/**
+ * The later of two notice times. During the move of "Last notified" to its administrator-only record,
+ * the live website still writes the old journey field, so both are read and the later one counts.
+ */
+export function latestNotified(a: string | null | undefined, b: string | null | undefined): string | null {
+  const ta = a ? Date.parse(a) : NaN;
+  const tb = b ? Date.parse(b) : NaN;
+  if (!Number.isFinite(ta)) return Number.isFinite(tb) ? (b ?? null) : null;
+  if (!Number.isFinite(tb)) return a ?? null;
+  return tb > ta ? (b ?? null) : (a ?? null);
+}
+
 export type EmailOutcome = "sent" | "test_mode" | "suppressed" | "failed" | "already" | "not_eligible" | "no_recipient" | "unverified";
 export type EmailResult = { name: string; outcome: EmailOutcome };
 

@@ -49,3 +49,4 @@ use the editor.
 - Timed journey emails use the journey-emails workflow, exact due-day sends and timed_email_markers; keep the schedule unregistered until approved. Why: no stale queued emails.
 - The Android request callback verifies request_acknowledgements.token; website and Android share its claim/key. Why: once only, no past requests, no app release.
 - Deletion request guards preserve reason; only completion erases it. Why: trustworthy client words, no extra retention.
+- "Last notified" for itinerary notices lives in public.trip_email_state (admin-only, no delete); trips.itinerary_notified_at is read through latestNotified() and never written or cleared until the owner approves. Why: clients read trips with select *, so the column cannot be restricted without breaking Android 1.1–1.4.

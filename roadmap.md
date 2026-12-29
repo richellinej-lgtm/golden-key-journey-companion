@@ -126,7 +126,9 @@
 - [ ] After a successful morning test: pause the daily schedule; remove the fictional-journey restriction only inside approved Stage A, with a test that only day-before and arrival-day can send
 - [x] Owner approved the "being tested with fictional accounts" sentence (29 Dec 2026 UTC); Version 5 and the matching account deletion wording applied in Preview only, date still "[publication date]"; 88 tests pass
 - [x] Privacy legal review brief and mobile production build verification checklist saved in Files (client-emails/)
-- [ ] "Last notified" warning: owner chose to restrict it to administrators and the server; plan saved in Files (client-emails/last-notified-restriction-plan.md); nothing applied, waits on explicit approval (database is shared with the live site; a column restriction would break Android 1.4 and the website, so the value moves to an administrator-only record)
+- [x] "Last notified" steps A and B (owner approved 29 Dec 2026 UTC, Preview only): administrator-only record trip_email_state added and filled; Preview code uses it and still reads the old field (later of the two counts); 35 fictional checks and 89 tests pass; rollback in Files (client-emails/)
+- [ ] "Last notified" step C (publication) and step D (clearing trips.itinerary_notified_at after C): each waits on the owner's separate approval
+- [ ] Deep security scan after the "Last notified" change
 - [x] Android app source located and reviewed read-only (29 Dec 2026 UTC): GitHub branch golden-key-prive-mobile, folder mobile/, version 1.4.0 (code 5), package com.goldenkeyconcierge.prive; report in Files (client-emails/android-app-source-verification-report.md)
 - [ ] Owner: from Expo and Play Console, confirm which build is distributed, its final permission list and the Data safety form (steps in the report); or upload the .apk here for checking
 - [ ] Owner decision: the GitHub repository is public; make it private if not intended

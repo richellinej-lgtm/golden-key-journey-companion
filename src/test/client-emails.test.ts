@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMAIL_LIVE, TEMPLATE_SWITCH, accessOpen, businessDay, businessToday, isRecent, itineraryCooldownLeft, mayDeliver, mayEmail, outcomeMessage, paymentRecipient, shouldNote, verifiedPaymentAddress } from "@/lib/client-emails";
+import { EMAIL_LIVE, TEMPLATE_SWITCH, accessOpen, businessDay, businessToday, isRecent, itineraryCooldownLeft, latestNotified, mayDeliver, mayEmail, outcomeMessage, paymentRecipient, shouldNote, verifiedPaymentAddress } from "@/lib/client-emails";
 
 const open = { published: true, template: false, linked: true, enabled: true, status: "auto" as const, depositMet: true };
 
@@ -115,5 +115,17 @@ describe("automated client emails", () => {
     expect(businessToday(new Date("2026-12-28T01:05:22Z"))).toBe("2026-12-27");
     expect(businessDay("2026-12-28T04:00:00Z")).toBe("28 December 2026");
     expect(businessToday(new Date("2026-12-28T04:00:00Z"))).toBe("2026-12-28");
+  });
+});
+
+describe("last notified during the move to the administrator-only record", () => {
+  it("uses the later of the new record and the old journey field", () => {
+    expect(latestNotified(null, null)).toBeNull();
+    expect(latestNotified("2026-12-28T10:00:00Z", null)).toBe("2026-12-28T10:00:00Z");
+    expect(latestNotified(null, "2026-12-28T10:00:00Z")).toBe("2026-12-28T10:00:00Z");
+    // A notice sent from the live website (old field) after the copy still blocks a repeat.
+    expect(latestNotified("2026-12-28T10:00:00Z", "2026-12-28T11:55:00Z")).toBe("2026-12-28T11:55:00Z");
+    expect(latestNotified("2026-12-28T11:55:00Z", "2026-12-28T10:00:00Z")).toBe("2026-12-28T11:55:00Z");
+    expect(itineraryCooldownLeft(latestNotified("2026-12-28T10:00:00Z", "2026-12-28T11:55:00Z"), new Date("2026-12-28T12:00:00Z"))).toBe(10);
   });
 });

@@ -650,6 +650,30 @@ export type Database = {
           },
         ]
       }
+      trip_email_state: {
+        Row: {
+          itinerary_notified_at: string | null
+          trip_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          itinerary_notified_at?: string | null
+          trip_id: string
+        }
+        Update: {
+          itinerary_notified_at?: string | null
+          trip_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_email_state_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: true
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trips: {
         Row: {
           concierge_name: string | null

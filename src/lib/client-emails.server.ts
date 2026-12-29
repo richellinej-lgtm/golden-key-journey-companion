@@ -5,7 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { sendTemplateEmail } from "./email-templates/send-email";
 import { BRAND } from "./email-templates/layout";
 import {
-  accessOpen, isRecent, itineraryCooldownLeft, mayDeliver, mayEmail, paymentRecipient, shouldNote, verifiedPaymentAddress,
+  accessOpen, isRecent, itineraryCooldownLeft, latestNotified, mayDeliver, mayEmail, paymentRecipient, shouldNote, verifiedPaymentAddress,
   type EmailKind, type EmailOutcome, type EmailResult,
 } from "./client-emails";
 
@@ -202,7 +202,11 @@ type Traveller = { clientId: string; name: string; userId: string; informed: boo
 /** The travellers who can genuinely open a journey right now, judged by the database's own deposit check. */
 async function openTravellers(db: Db, admin: Db, tripId: string) {
   const { data: trip } = await db.from("trips").select("id, title, destination, start_date, end_date, status, is_template, itinerary_notified_at").eq("id", tripId).maybeSingle();
-  if (!trip) return { trip: null, open: [] as Traveller[] };
+  if (!trip) return { trip: null, open: [] as Traveller[], notice: null, lastNotifiedAt: null };
+  // "Last notified" lives in an administrator-only record. The old journey field is still read, never written,
+  // so a notice sent from the live website before it is updated still counts here.
+  const { data: notice } = await db.from("trip_email_state").select("itinerary_notified_at").eq("trip_id", tripId).maybeSingle();
+  const lastNotifiedAt = latestNotified(notice?.itinerary_notified_at, trip.itinerary_notified_at);
   const { data: rows } = await db
     .from("trip_clients")
     .select("client_id, access_status, access_email_at, clients!inner(full_name, user_id, access_enabled)")
@@ -221,7 +225,7 @@ async function openTravellers(db: Db, admin: Db, tripId: string) {
       open.push({ clientId: row.client_id, name: c.full_name, userId: c.user_id, informed: row.access_email_at !== null });
     }
   }
-  return { trip, open };
+  return { trip, open, notice: notice ?? null, lastNotifiedAt };
 }
 
 /** Journey access: one email per traveller, only once access is genuinely open. A skipped email counts as handled. */
@@ -247,25 +251,35 @@ export async function sendAccessEmails(db: Db, admin: Db, tripId: string): Promi
 
 /** Who an itinerary update would go to, for the administrator's confirmation step. */
 export async function itineraryAudience(db: Db, admin: Db, tripId: string) {
-  const { trip, open } = await openTravellers(db, admin, tripId);
+  const { open, lastNotifiedAt } = await openTravellers(db, admin, tripId);
   return {
     names: open.map((t) => t.name),
-    lastNotifiedAt: trip?.itinerary_notified_at ?? null,
-    waitMinutes: itineraryCooldownLeft(trip?.itinerary_notified_at),
+    lastNotifiedAt,
+    waitMinutes: itineraryCooldownLeft(lastNotifiedAt),
   };
 }
 
 /** Itinerary update: only when an administrator asks, to travellers with open access, never twice within the cooldown. */
 export async function sendItineraryUpdate(db: Db, admin: Db, tripId: string): Promise<{ waitMinutes: number; results: EmailResult[] }> {
-  const { trip, open } = await openTravellers(db, admin, tripId);
+  const { trip, open, notice, lastNotifiedAt } = await openTravellers(db, admin, tripId);
   if (!trip || !open.length) return { waitMinutes: 0, results: [] };
-  const waitMinutes = itineraryCooldownLeft(trip.itinerary_notified_at);
+  const waitMinutes = itineraryCooldownLeft(lastNotifiedAt);
   if (waitMinutes > 0) return { waitMinutes, results: [] };
   const stamp = new Date().toISOString();
-  // Only one caller can move the marker on from the value just read, so two presses cannot both send.
-  const claim = db.from("trips").update({ itinerary_notified_at: stamp }).eq("id", tripId);
-  const { data: claimed } = await (trip.itinerary_notified_at === null ? claim.is("itinerary_notified_at", null) : claim.eq("itinerary_notified_at", trip.itinerary_notified_at)).select("id");
-  if (!claimed?.length) return { waitMinutes: itineraryCooldownLeft(stamp), results: [] };
+  // Only one caller can move the marker on from the value just read, so two presses cannot both send:
+  // a first notice adds the journey's record (a second add is refused), a later one replaces the value it read.
+  const previous = notice?.itinerary_notified_at ?? null;
+  const state = () => db.from("trip_email_state");
+  let claimed = false;
+  if (!notice) {
+    const { error } = await state().insert({ trip_id: tripId, itinerary_notified_at: stamp });
+    claimed = !error;
+  } else {
+    const claim = state().update({ itinerary_notified_at: stamp }).eq("trip_id", tripId);
+    const { data } = await (previous === null ? claim.is("itinerary_notified_at", null) : claim.eq("itinerary_notified_at", previous)).select("trip_id");
+    claimed = !!data?.length;
+  }
+  if (!claimed) return { waitMinutes: itineraryCooldownLeft(stamp), results: [] };
   const dates = journeyDates(trip.start_date, trip.end_date);
   const results: EmailResult[] = [];
   for (const t of open) {
@@ -275,6 +289,10 @@ export async function sendItineraryUpdate(db: Db, admin: Db, tripId: string): Pr
     });
     await note(admin, "itinerary", outcome, t.clientId, tripId);
     results.push({ name: t.name, outcome });
+  }
+  // When a send failed and nobody was told, give the time back so the notice can be sent again without waiting.
+  if (results.some((r) => r.outcome === "failed") && !results.some((r) => r.outcome === "sent")) {
+    await state().update({ itinerary_notified_at: previous }).eq("trip_id", tripId).eq("itinerary_notified_at", stamp);
   }
   return { waitMinutes: 0, results };
 }
