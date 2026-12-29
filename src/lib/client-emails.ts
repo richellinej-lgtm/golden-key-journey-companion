@@ -8,11 +8,11 @@ export type EmailSwitch = "welcome" | "payment" | "access" | "itinerary" | "requ
  */
 export const EMAIL_LIVE: Readonly<Record<EmailSwitch, boolean>> = {
   welcome: false,
-  payment: false,
+  payment: true, // Stage 1, approved by the owner on 28 December 2026
   access: false,
   itinerary: false,
   request: false,
-  deletion: false,
+  deletion: true, // Stage 1, approved by the owner on 28 December 2026
 };
 export const EMAIL_SWITCH_LABEL: Record<EmailSwitch, string> = {
   payment: "Payment confirmation",

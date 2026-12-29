@@ -73,5 +73,7 @@
 - [x] Live site tests with fictional records 28 Dec 2026 (23:10-23:11 UTC): journey access (first-time, once only), payment confirmation (USD 100 fictional payment on the shared EMAIL TEST invoice), itinerary update (second press blocked 15 min), automatic deletion confirmation (22:57 UTC); all in the delivery log
 - [x] Six separate email switches built, all off (EMAIL_LIVE); status list on Email activity; not published yet
 - [x] Five fictional journeys marked as test and archived, twelve fictional clients switched off; nothing deleted; overview totals leave test journeys out
-- [ ] Owner: approve publishing the switches (all off), then approve Stage 1 (payment and deletion confirmations)
+- [x] Switches published all off; Stage 1 (payment and deletion confirmations) approved and switched on by the owner 28 Dec 2026
+- [ ] Report the first genuine Stage 1 events (delivery, failures, duplicates) to the owner before asking for Stage 2 approval; waits on a real payment or deletion
+- [ ] Owner decision: new warning, an administrator can edit a client's stated deletion reason (fix proposed, not applied)
 

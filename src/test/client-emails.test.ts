@@ -4,15 +4,16 @@ import { EMAIL_LIVE, TEMPLATE_SWITCH, accessOpen, businessDay, businessToday, is
 const open = { published: true, template: false, linked: true, enabled: true, status: "auto" as const, depositMet: true };
 
 describe("automated client emails", () => {
-  it("keeps all six production emails switched off until the owner approves each one", () => {
-    expect(EMAIL_LIVE).toEqual({ welcome: false, payment: false, access: false, itinerary: false, request: false, deletion: false });
-    for (const template of Object.keys(TEMPLATE_SWITCH)) {
+  it("has only the approved Stage 1 emails switched on: payment and account deletion confirmations", () => {
+    expect(EMAIL_LIVE).toEqual({ welcome: false, payment: true, access: false, itinerary: false, request: false, deletion: true });
+    for (const template of ["payment-confirmation", "deletion-confirmation"]) expect(mayDeliver(template, "a.real.client@example.com")).toBe(true);
+    for (const template of ["welcome", "access-activated", "itinerary-update", "request-acknowledgement"]) {
       expect(mayDeliver(template, "a.real.client@example.com")).toBe(false);
       expect(mayDeliver(template, "richellinej+emailtest@gmail.com")).toBe(true);
     }
   });
   it("switching one email on does not switch on any other", () => {
-    const live = { ...EMAIL_LIVE, payment: true };
+    const live = { welcome: false, payment: true, access: false, itinerary: false, request: false, deletion: false };
     expect(mayDeliver("payment-confirmation", "a.real.client@example.com", live)).toBe(true);
     for (const template of ["welcome", "access-activated", "itinerary-update", "request-acknowledgement", "deletion-confirmation"]) {
       expect(mayDeliver(template, "a.real.client@example.com", live)).toBe(false);
