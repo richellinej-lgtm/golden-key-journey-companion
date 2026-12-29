@@ -45,3 +45,7 @@ use the editor.
 - A client's insert into account_deletion_requests is accepted only when the session's amr claim holds a password sign-in from the last five minutes (checked in account_deletion_requests_guard); clients call signInWithPassword, then insert. Why: the password check cannot be skipped by calling the database directly, and web and Android share one flow.
 - Uploaded journey photos are deleted through removeUnusedPhotos() in src/lib/admin-actions.ts, which keeps a file while any reservation or cover in any journey uses it and deletes nothing when that check fails. Why: copied journeys share photo files.
 - trips.is_test marks a fictional test journey; business totals read invoices through businessInvoices() in src/lib/trip-utils.ts, and copies are never marked. Why: test amounts stay on file but out of reporting.
+
+- Timed journey emails use the journey-emails workflow, exact due-day sends and timed_email_markers; keep the schedule unregistered until approved. Why: no stale queued emails.
+- The Android request callback verifies request_acknowledgements.token; website and Android share its claim/key. Why: once only, no past requests, no app release.
+- Deletion request guards preserve reason; only completion erases it. Why: trustworthy client words, no extra retention.

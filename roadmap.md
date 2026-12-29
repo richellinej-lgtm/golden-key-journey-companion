@@ -75,5 +75,19 @@
 - [x] Five fictional journeys marked as test and archived, twelve fictional clients switched off; nothing deleted; overview totals leave test journeys out
 - [x] Switches published all off; Stage 1 (payment and deletion confirmations) approved and switched on by the owner 28 Dec 2026
 - [ ] Report the first genuine Stage 1 events (delivery, failures, duplicates) to the owner before asking for Stage 2 approval; waits on a real payment or deletion
-- [ ] Owner decision: new warning, an administrator can edit a client's stated deletion reason (fix proposed, not applied)
-- [ ] Owner: approve the Phase 3 plan (Files: client-emails/phase-3-implementation-plan.md); plan only, nothing built
+- [x] Owner approved locking the client-submitted deletion reason; rule applied in Phase 3, fictional-account tests passed
+- [x] Phase 3 plan approved 28 December 2026 (Curaçao), implementation and fictional testing only; nothing published or activated
+
+
+## Phase 3 (approved implementation, not publication or activation)
+- [x] Four branded scheduled journey emails, four separate switches all off; official Google Review link
+- [x] Daily journey-email workflow (9:00–9:59 America/Curacao), schedule deliberately not registered until publication approval
+- [x] Read-only Upcoming list on Email activity
+- [x] Android request acknowledgement callback, once-only with website path, no app changes
+- [x] Client's deletion reason locked; existing completion/anonymisation flow preserved
+- [x] 63 fictional scenario checks, plus rule and regression tests; screen and email preview checks
+- [x] Failure/unsubscribe checks passed, seven Phase 3 fictional journeys archived and marked test, two test clients switched back off
+- [x] Version 4 privacy wording and complete testing report saved in Files (client-emails/)
+- [ ] Fresh security scans of completed code (independent review clean)
+- [ ] Owner: confirm receipt of the four Phase 3 emails, review Version 4 wording, approve publishing and each activation separately
+- [ ] First genuine Stage 1 event report: waits on a genuine payment or deletion; no event created for testing
