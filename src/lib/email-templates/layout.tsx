@@ -12,8 +12,6 @@ export const BRAND = {
   whatsappLabel: '+1 (721) 584-0828',
   whatsappUrl: 'https://wa.me/17215840828',
   logo: 'https://goldenkeyjourney.com/brand/logo-600.jpg',
-  // Official Golden Key Concierge Google Review link, supplied by the owner.
-  reviewUrl: 'https://g.page/r/CWTCrkVchVFREBI/review',
 } as const
 
 const NAVY = '#010F2C'
@@ -95,14 +93,6 @@ export const Details = ({ rows }: { rows: Array<[string, string | undefined | nu
     </Section>
   )
 }
-
-/** How to reach the concierge of this journey; falls back to the official Golden Key Concierge contact. */
-export const Concierge = ({ name, whatsappUrl, whatsappLabel }: { name?: string | undefined; whatsappUrl?: string | undefined; whatsappLabel?: string | undefined }) => (
-  <Text style={text}>
-    {name ? `Your concierge, ${name}, is` : 'Your concierge is'} one message away on WhatsApp:{' '}
-    <Link href={whatsappUrl || BRAND.whatsappUrl} style={plainLink}>{whatsappLabel || BRAND.whatsappLabel}</Link>.
-  </Text>
-)
 
 export const greeting = (name?: string) => (name ? `Dear ${name},` : 'Dear guest,')
 

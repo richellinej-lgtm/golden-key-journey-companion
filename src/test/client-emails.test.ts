@@ -5,7 +5,7 @@ const open = { published: true, template: false, linked: true, enabled: true, st
 
 describe("automated client emails", () => {
   it("has only the approved Stage 1 emails switched on: payment and account deletion confirmations", () => {
-    expect(EMAIL_LIVE).toEqual({ welcome: false, payment: true, access: false, itinerary: false, request: false, deletion: true, pre7: false, pre1: false, arrival: false, review: false });
+    expect(EMAIL_LIVE).toEqual({ welcome: false, payment: true, access: false, itinerary: false, request: false, deletion: true });
     for (const template of ["payment-confirmation", "deletion-confirmation"]) expect(mayDeliver(template, "a.real.client@example.com")).toBe(true);
     for (const template of ["welcome", "access-activated", "itinerary-update", "request-acknowledgement"]) {
       expect(mayDeliver(template, "a.real.client@example.com")).toBe(false);
@@ -13,15 +13,15 @@ describe("automated client emails", () => {
     }
   });
   it("switching one email on does not switch on any other", () => {
-    const live = { welcome: false, payment: true, access: false, itinerary: false, request: false, deletion: false, pre7: false, pre1: false, arrival: false, review: false };
+    const live = { welcome: false, payment: true, access: false, itinerary: false, request: false, deletion: false };
     expect(mayDeliver("payment-confirmation", "a.real.client@example.com", live)).toBe(true);
     for (const template of ["welcome", "access-activated", "itinerary-update", "request-acknowledgement", "deletion-confirmation"]) {
       expect(mayDeliver(template, "a.real.client@example.com", live)).toBe(false);
     }
   });
-  it("has a switch for each of the ten emails and sends no unlisted email to clients", () => {
+  it("has a switch for each of the six emails and sends no unlisted email to clients", () => {
     expect(new Set(Object.values(TEMPLATE_SWITCH))).toEqual(new Set(Object.keys(EMAIL_LIVE)));
-    const allOn = { welcome: true, payment: true, access: true, itinerary: true, request: true, deletion: true, pre7: true, pre1: true, arrival: true, review: true };
+    const allOn = { welcome: true, payment: true, access: true, itinerary: true, request: true, deletion: true };
     expect(mayDeliver("some-other-email", "a.real.client@example.com", allOn)).toBe(false);
     expect(mayDeliver("payment-confirmation", "deleted-1@deleted.invalid", allOn)).toBe(false);
   });

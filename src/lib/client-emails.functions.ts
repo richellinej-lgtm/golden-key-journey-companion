@@ -77,14 +77,3 @@ export const listClientEmails = createServerFn({ method: "GET" })
     await emails.assertAdmin(context.supabase, context.userId);
     return emails.recentEmailEvents();
   });
-
-/** Administrator: which scheduled journey emails fall due in the next two weeks, and who is left out and why. Read-only. */
-export const listUpcomingTimedEmails = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const emails = await import("./client-emails.server");
-    const timed = await import("./timed-emails.server");
-    await emails.assertAdmin(context.supabase, context.userId);
-    return timed.upcomingTimed(supabaseAdmin);
-  });

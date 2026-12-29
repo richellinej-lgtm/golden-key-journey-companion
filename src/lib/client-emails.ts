@@ -1,7 +1,7 @@
 /** Rules for the automated client emails. Shared by the server (which decides) and the screens (which only display). */
 
-/** The automated emails, each with its own switch: six sent on an action, four sent on a journey's dates. */
-export type EmailSwitch = "welcome" | "payment" | "access" | "itinerary" | "request" | "deletion" | "pre7" | "pre1" | "arrival" | "review";
+/** The six automated emails, each with its own switch. */
+export type EmailSwitch = "welcome" | "payment" | "access" | "itinerary" | "request" | "deletion";
 /**
  * One switch per automated email. While a switch is false, that email reaches only the approved test addresses below
  * and every other client is skipped. A switch is turned on only after the owner approves that email for production.
@@ -13,11 +13,6 @@ export const EMAIL_LIVE: Readonly<Record<EmailSwitch, boolean>> = {
   itinerary: false,
   request: false,
   deletion: true, // Stage 1, approved by the owner on 28 December 2026
-  // Phase 3 scheduled emails: all off until the owner approves each one.
-  pre7: false,
-  pre1: false,
-  arrival: false,
-  review: false,
 };
 export const EMAIL_SWITCH_LABEL: Record<EmailSwitch, string> = {
   payment: "Payment confirmation",
@@ -26,10 +21,6 @@ export const EMAIL_SWITCH_LABEL: Record<EmailSwitch, string> = {
   request: "Request acknowledgement",
   access: "Journey access",
   itinerary: "Itinerary update",
-  pre7: "Seven days before arrival",
-  pre1: "Day before arrival",
-  arrival: "Arrival-day welcome",
-  review: "Post-departure review invitation",
 };
 /** Which switch governs which email template. A template that is not listed is never sent to clients. */
 export const TEMPLATE_SWITCH: Readonly<Record<string, EmailSwitch>> = {
@@ -39,10 +30,6 @@ export const TEMPLATE_SWITCH: Readonly<Record<string, EmailSwitch>> = {
   "itinerary-update": "itinerary",
   "request-acknowledgement": "request",
   "deletion-confirmation": "deletion",
-  "journey-seven-days": "pre7",
-  "journey-tomorrow": "pre1",
-  "journey-arrival": "arrival",
-  "journey-review": "review",
 };
 /** Fictional accounts the owner approved for email testing. */
 export const EMAIL_TEST_ALLOWLIST: readonly string[] = ["richellinej+emailtest@gmail.com", "richellinej+deletiontest@gmail.com"];
@@ -116,17 +103,13 @@ export function itineraryCooldownLeft(lastNotifiedAt: string | null | undefined,
 export type EmailOutcome = "sent" | "test_mode" | "suppressed" | "failed" | "already" | "not_eligible" | "no_recipient" | "unverified";
 export type EmailResult = { name: string; outcome: EmailOutcome };
 
-export type EmailKind = "welcome" | "payment" | "access" | "itinerary" | "request" | "pre7" | "pre1" | "arrival" | "review";
+export type EmailKind = "welcome" | "payment" | "access" | "itinerary" | "request";
 export const EMAIL_KIND_LABEL: Record<EmailKind, string> = {
   welcome: "Welcome",
   payment: "Payment confirmation",
   access: "Journey access",
   itinerary: "Itinerary update",
   request: "Request acknowledgement",
-  pre7: "Seven days before arrival",
-  pre1: "Day before arrival",
-  arrival: "Arrival-day welcome",
-  review: "Review invitation",
 };
 export const NOTICE_REASON: Record<string, string> = {
   test_mode: "Held back: this email is not switched on yet",
