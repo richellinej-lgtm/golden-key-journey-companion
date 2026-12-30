@@ -175,7 +175,8 @@
 - [x] Deep scan of revision 7 (ab74707), 30 Dec 14:32 UTC: no critical, five warnings (three accepted admin ones, Last notified until step D, new: a client whose access is switched off can still read their own experience requests)
 - [x] Owner accepted, 30 Dec: a client keeps read-only sight of their own earlier requests after access is withdrawn; verified with fictional accounts (security/revoked-access-verification.md), no database change
 - [x] Document protection tested on fictional files, 30 Dec: file settings and re-saving do not help; moving a document to a new address after revocation does (security/document-access-protection-proposal.md)
-- [ ] Owner approval of the document-move proposal (triggers: revoke, account off, unpublish; optional: voided payment); then build with an admin-only move record and test before publication
+- [x] Document address rotation approved by the owner 30 Dec for four scenarios (revoke, account off, unpublish, voided payment that locks); built in Preview with an admin-only record, 51 fictional checks and on-screen checks passed (security/document-address-rotation-preview-results.md); limited to new documents on test journeys, not published
+- [ ] Owner: separate approval to cover genuine documents (switch ROTATION_LIVE) and to publish; decide on the uncovered cases (traveller removed, "Use payment rule" without deposit, invoice raised or added)
 - [x] Switched-off page for a disabled client built and verified in Preview, 30 Dec (website only, unpublished; database and Android unchanged)
 - Remaining steps for both tracks: client-emails/release-execution-checklist.md in Files
 - [ ] End of January 2027: compare Lovable's updated DPA with the saved signed copy

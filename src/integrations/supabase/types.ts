@@ -174,6 +174,43 @@ export type Database = {
         }
         Relationships: []
       }
+      document_address_changes: {
+        Row: {
+          cause: string
+          changed_at: string
+          changed_by: string
+          document_id: string | null
+          id: string
+          new_path: string
+          old_path: string
+          outcome: string
+          trip_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cause: string
+          changed_at?: string
+          changed_by?: string
+          document_id?: string | null
+          id?: string
+          new_path: string
+          old_path: string
+          outcome: string
+          trip_id: string
+        }
+        Update: {
+          cause?: string
+          changed_at?: string
+          changed_by?: string
+          document_id?: string | null
+          id?: string
+          new_path?: string
+          old_path?: string
+          outcome?: string
+          trip_id?: string
+        }
+        Relationships: []
+      }
       experience_requests: {
         Row: {
           created_at: string

@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { Mail, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { inviteClient } from "@/lib/admin.functions";
+import { rotateDocumentAddresses } from "@/lib/document-rotation.functions";
+import { rotationMessage } from "@/lib/document-rotation";
 import { AdminHeader } from "@/components/gk/AdminHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +34,7 @@ function Clients() {
   const { data } = useSuspenseQuery(clientsQuery);
   const qc = useQueryClient();
   const invite = useServerFn(inviteClient);
+  const rotate = useServerFn(rotateDocumentAddresses);
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ full_name: "", email: "", phone: "", home_city: "" });
 
@@ -55,7 +58,16 @@ function Clients() {
   });
   const setAccess = useMutation({
     mutationFn: async ({ id, on }: { id: string; on: boolean }) => { const { error } = await supabase.from("clients").update({ access_enabled: on }).eq("id", id); if (error) throw error; },
-    onSuccess: (_d, v) => { toast.success(v.on ? "Client access activated" : "Client access deactivated"); void qc.invalidateQueries({ queryKey: ["admin"] }); },
+    onSuccess: (_d, v) => {
+      toast.success(v.on ? "Client access activated" : "Client access deactivated");
+      void qc.invalidateQueries({ queryKey: ["admin"] });
+      // Access is already withdrawn; giving the documents new addresses is an extra step that never undoes it.
+      if (!v.on) {
+        rotate({ data: { cause: "account_off", clientId: v.id } })
+          .then((r) => { const m = rotationMessage(r); if (m) toast[m.tone](m.text); })
+          .catch(() => toast.error("Access was withdrawn, but the documents could not be given new addresses."));
+      }
+    },
     onError: () => toast.error("Could not change access."),
   });
 

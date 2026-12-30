@@ -44,10 +44,15 @@ export const experiencesQuery = queryOptions({
   },
 });
 
-export async function openDocument(path: string) {
-  const { data, error } = await supabase.storage.from("trip-files").createSignedUrl(path, 60);
-  if (error) throw error;
-  window.open(data.signedUrl, "_blank", "noopener");
+/** Opens a document through a 60-second link. A document's address can change, so a refused address is looked up again once. */
+export async function openDocument(path: string, documentId?: string) {
+  let link = await supabase.storage.from("trip-files").createSignedUrl(path, 60);
+  if (link.error && documentId) {
+    const { data: doc } = await supabase.from("trip_documents").select("storage_path").eq("id", documentId).maybeSingle();
+    if (doc && doc.storage_path !== path) link = await supabase.storage.from("trip-files").createSignedUrl(doc.storage_path, 60);
+  }
+  if (link.error) throw link.error;
+  window.open(link.data.signedUrl, "_blank", "noopener");
 }
 
 /** Journeys assigned to the signed-in client that are still locked until a deposit is verified. */

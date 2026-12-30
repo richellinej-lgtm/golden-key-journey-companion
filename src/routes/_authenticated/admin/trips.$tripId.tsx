@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { tripDetailQuery, openDocument } from "@/lib/trip-queries";
 import { duplicateTrip, removeTripDocument, removeUnusedPhotos, uploadTripFile } from "@/lib/admin-actions";
 import { meQuery } from "@/lib/session";
+import { rotationMessage, type RotationCause } from "@/lib/document-rotation";
+import { rotateDocumentAddresses } from "@/lib/document-rotation.functions";
 import { travellerAccess, type AccessStatus } from "@/lib/access";
 import { EMAIL_LIVE, businessDay, businessToday, outcomeMessage, type EmailResult } from "@/lib/client-emails";
 import { getItineraryAudience, notifyItineraryUpdate, sendAccessEmailsForTrip, sendPaymentEmails } from "@/lib/client-emails.functions";
@@ -92,6 +94,46 @@ function useAccessEmails(tripId: string) {
   };
 }
 
+type Withdrawal =
+  | { cause: "revoked"; tripId: string; clientId: string }
+  | { cause: "unpublished" | "retry"; tripId: string }
+  | { cause: "payment_voided"; receiptId: string };
+
+/** After access has been withdrawn, gives the journey's documents new addresses. A problem here is only reported; it never undoes the withdrawal. */
+function useProtectDocuments() {
+  const rotate = useServerFn(rotateDocumentAddresses);
+  const qc = useQueryClient();
+  return async (w: Withdrawal) => {
+    try {
+      const r = await rotate({ data: w });
+      const m = rotationMessage(r);
+      if (m) toast[m.tone](m.text);
+      else if (w.cause === "retry") toast.message("No document needed a new address.");
+      if (r.moved || r.failed) await Promise.all([qc.invalidateQueries({ queryKey: ["trip"] }), qc.invalidateQueries({ queryKey: ["admin", "doc-moves"] })]);
+    } catch {
+      toast.error("Access was withdrawn, but the documents could not be given new addresses.");
+    }
+  };
+}
+
+const MOVE_CAUSE: Record<RotationCause | "rollback", string> = {
+  revoked: "traveller revoked",
+  account_off: "client account switched off",
+  unpublished: "journey unpublished",
+  payment_voided: "payment voided",
+  retry: "tried again",
+  rollback: "moved back",
+};
+const docMovesQuery = (tripId: string) =>
+  queryOptions({
+    queryKey: ["admin", "doc-moves", tripId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("document_address_changes").select("id, document_id, cause, outcome, changed_at").eq("trip_id", tripId).order("changed_at", { ascending: false }).limit(30);
+      if (error) throw error;
+      return data;
+    },
+  });
+
 function Editor() {
   const { tripId } = Route.useParams();
   const { data } = useSuspenseQuery(tripDetailQuery(tripId));
@@ -146,6 +188,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function Details({ trip }: { trip: Trip }) {
   const refresh = useRefresh(trip.id);
   const accessEmails = useAccessEmails(trip.id);
+  const protectDocuments = useProtectDocuments();
   const [f, setF] = useState(trip);
   const set = <K extends keyof Trip>(k: K, v: Trip[K]) => setF((p) => ({ ...p, [k]: v }));
   const save = useMutation({
@@ -164,6 +207,7 @@ function Details({ trip }: { trip: Trip }) {
       const v = { ...f, ...patch };
       if (v.cover_image_url !== trip.cover_image_url) void removeUnusedPhotos([trip.cover_image_url]);
       if (v.status === "published" && !v.is_template) void accessEmails();
+      else if (trip.status === "published" && !trip.is_template) void protectDocuments({ cause: "unpublished", tripId: trip.id });
     },
     onError: () => toast.error("Could not save."),
   });
@@ -225,6 +269,7 @@ function Assign({ tripId, payments, published }: { tripId: string; payments: Pay
   const { data: assigned } = useSuspenseQuery(assignmentsQuery(tripId));
   const refresh = useRefresh(tripId);
   const accessEmails = useAccessEmails(tripId);
+  const protectDocuments = useProtectDocuments();
   const toggle = useMutation({
     mutationFn: async ({ id, on }: { id: string; on: boolean }) => {
       const { error } = on
@@ -239,7 +284,7 @@ function Assign({ tripId, payments, published }: { tripId: string; payments: Pay
       const { error } = await supabase.from("trip_clients").update({ access_status: status }).eq("trip_id", tripId).eq("client_id", id);
       if (error) throw error;
     },
-    onSuccess: (_d, v) => { toast.success("Access updated"); void refresh(); if (v.status !== "revoked") void accessEmails(); },
+    onSuccess: (_d, v) => { toast.success("Access updated"); void refresh(); if (v.status !== "revoked") void accessEmails(); else void protectDocuments({ cause: "revoked", tripId, clientId: v.id }); },
     onError: () => toast.error("Could not change access."),
   });
   const travellers = assigned.flatMap((a) => {
@@ -447,6 +492,13 @@ function ItemDialog({ tripId, item, onClose, onSave, saving }: { tripId: string;
 
 function Documents({ tripId, docs }: { tripId: string; docs: { id: string; title: string; kind: string; storage_path: string }[] }) {
   const refresh = useRefresh(tripId);
+  const protectDocuments = useProtectDocuments();
+  const { data: allMoves = [] } = useQuery(docMovesQuery(tripId));
+  // The address is written down before each move; that note is shown only while it is the latest entry for its document.
+  const moves = allMoves.filter((m, i) => m.outcome !== "needs_attention" || allMoves.findIndex((x) => x.document_id === m.document_id) === i);
+  // A document whose latest address change did not go through still has its file; "Try again" repeats the change.
+  const unfinished = docs.filter((d) => { const last = moves.find((m) => m.document_id === d.id); return !!last && last.outcome !== "moved"; }).length;
+  const [retrying, setRetrying] = useState(false);
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState("confirmation");
   const up = useMutation({
@@ -483,12 +535,30 @@ function Documents({ tripId, docs }: { tripId: string; docs: { id: string; title
         {docs.map((d) => (
           <li key={d.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3">
             <FileText className="size-4 text-gold" />
-            <button className="truncate text-left hover:text-gold" onClick={() => openDocument(d.storage_path)}>{d.title} <span className="text-xs text-muted-foreground">· {d.kind}</span></button>
+            <button className="truncate text-left hover:text-gold" onClick={() => openDocument(d.storage_path, d.id).catch(() => toast.error("This document could not be opened."))}>{d.title} <span className="text-xs text-muted-foreground">· {d.kind}</span></button>
             <Button size="icon" variant="ghost" aria-label={`Delete ${d.title}`} onClick={() => del.mutate(d)}><Trash2 className="size-4" /></Button>
           </li>
         ))}
         {!docs.length && <li className="py-4 text-sm text-muted-foreground">No documents yet. Files are stored privately and only visible to assigned travellers.</li>}
       </ul>
+      {unfinished > 0 && (
+        <div role="alert" className="mt-4 grid gap-3 rounded-sm border border-destructive p-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <p>{unfinished === 1 ? "One document" : `${unfinished} documents`} could not be given a new address after access was withdrawn. The {unfinished === 1 ? "file is" : "files are"} intact.</p>
+          <Button size="sm" variant="outline" disabled={retrying} onClick={() => { setRetrying(true); void protectDocuments({ cause: "retry", tripId }).finally(() => setRetrying(false)); }}>{retrying ? "Trying…" : "Try again"}</Button>
+        </div>
+      )}
+      {moves.length > 0 && (
+        <details className="mt-4 text-sm">
+          <summary className="cursor-pointer text-muted-foreground">Address changes ({moves.length})</summary>
+          <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+            {moves.map((m) => (
+              <li key={m.id}>
+                {businessMoment(m.changed_at)} · {docs.find((d) => d.id === m.document_id)?.title ?? "Removed document"} · {MOVE_CAUSE[m.cause as keyof typeof MOVE_CAUSE] ?? m.cause} · {m.outcome === "moved" ? "new address" : m.outcome === "failed" ? "not changed" : "needs another try"}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </Section>
   );
 }
@@ -624,6 +694,7 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
 function VoidPaymentDialog({ target, onClose, onSaved }: { target: { receipt: Receipt; currency: string } | null; onClose: () => void; onSaved: () => void }) {
   const r = target?.receipt ?? null;
   const explainOnly = !!r?.voided_at;
+  const protectDocuments = useProtectDocuments();
   const [f, setF] = useState({ reason: "", detail: "" });
   const [shown, setShown] = useState<string | null>(null);
   if ((r?.id ?? null) !== shown) {
@@ -639,7 +710,12 @@ function VoidPaymentDialog({ target, onClose, onSaved }: { target: { receipt: Re
       const { error } = await supabase.from("payment_receipts").update(explainOnly ? patch : { ...patch, voided_at: new Date().toISOString() }).eq("id", r.id);
       if (error) throw new Error(explainOnly ? "Could not record the reason." : "Could not void this record.");
     },
-    onSuccess: () => { toast.success(explainOnly ? "Reason recorded" : "Payment record voided"); onSaved(); },
+    onSuccess: () => {
+      toast.success(explainOnly ? "Reason recorded" : "Payment record voided");
+      // Only moves documents when this void has just locked the journey for a traveller on the payment rule.
+      if (r && !explainOnly) void protectDocuments({ cause: "payment_voided", receiptId: r.id });
+      onSaved();
+    },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not void this record."),
   });
   return (

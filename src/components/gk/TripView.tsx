@@ -199,7 +199,7 @@ function Documents({ docs }: { docs: Doc[] }) {
             <p className="eyebrow text-[0.6rem] text-muted-foreground">{d.kind}</p>
           </div>
           <button
-            onClick={() => openDocument(d.storage_path).catch(() => toast.error("This document could not be opened."))}
+            onClick={() => openDocument(d.storage_path, d.id).catch(() => toast.error("This document could not be opened."))}
             className="inline-flex items-center gap-1.5 rounded-sm border border-border px-3 py-2 text-xs uppercase tracking-wider hover:border-gold"
           >
             <Download className="size-3.5" /> Open
