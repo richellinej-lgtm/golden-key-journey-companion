@@ -168,6 +168,10 @@
 - [ ] Owner: screenshot of the database region settings page before publishing "ours is in the European Union"
 - [ ] Owner decisions: "travel documents" wording in emails and screens; public promise to remove restricted information found by mistake
 - [ ] Final deep scan of the version to be published (last complete scan predates revision 7)
-- [ ] Android: wording, version 1.4.1 (code 6) and order prepared (android-deletion-wording-update.md); owner to approve the wording and the source change, and confirm in Expo that no build has a code above 5
+- [x] Android 1.4.1 (6): wording approved by the owner; source changes prepared in Files (android-1.4.1/), fit commit 0768543, 14 app tests and type check pass; not applied to the mobile branch, nothing built
+- [ ] Owner: confirm in Expo that no build has a code above 5; create marker branch android-1.4.0-frozen; apply the five files; send the commit reference for comparison
+- [ ] Unsubscribe/resubscribe test (approved): baseline recorded, waits on the owner's click (client-emails/unsubscribe-resubscribe-test-procedure.md)
+- [ ] Google sign-in deletion test: waits on the owner's disposable Google address (procedure v2)
+- [ ] Deep scan of revision 7 (ab74707) started 30 Dec 14:28 UTC: read and report the result
 - Remaining steps for both tracks: client-emails/release-execution-checklist.md in Files
 - [ ] End of January 2027: compare Lovable's updated DPA with the saved signed copy
