@@ -47,6 +47,6 @@ use the editor.
 - trips.is_test marks a fictional test journey; business totals read invoices through businessInvoices() in src/lib/trip-utils.ts, and copies are never marked. Why: test amounts stay on file but out of reporting.
 
 - Timed journey emails use the journey-emails workflow, exact due-day sends and timed_email_markers; keep the schedule unregistered until approved. Why: no stale queued emails.
-- The Android request callback verifies request_acknowledgements.token; website and Android share its claim/key. Why: once only, no past requests, no app release.
-- Deletion request guards preserve reason; only completion erases it. Why: trustworthy client words, no extra retention.
+- The Android request callback verifies request_acknowledgements.token; website and Android share its claim/key. Why: once only, no app release.
+- Deletion guards keep reason (only completion erases it); login_removed_at sets only once the sign-in is gone, database-stamped, one-way. Why: trustworthy records.
 - Itinerary "Last notified" lives in admin-only public.trip_email_state; trips.itinerary_notified_at is only read (latestNotified()), never written or cleared without owner approval. Why: clients select * on trips.
