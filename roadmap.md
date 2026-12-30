@@ -162,6 +162,12 @@
 
 ## Restricted information on Lovable (owner's rule, 30 Dec 2026)
 - [x] Read-only assessment: nothing restricted found in fields, 6 stored files or sign-in records; documents saved in Files (client-emails/)
-- [ ] User: supply Lovable Support's written clarification so Part G of the consolidated legal review can quote it (dietary/accessibility, transfers, hosting, retention, sub-processors still open)
-- [ ] User approval needed: privacy wording P1–P6 (revision 7), administrator guidance, renaming the "travel document" upload type and reminder lines (R3, R5, R6)
+- [x] Support's reply supplied as screenshots and recorded (support-clarification-evidence.md)
+- [x] Owner approved P1–P5 and the administrator guidance as operational policy (30 Dec 2026): Version 5 revision 7 in Preview with provider clarifications on hosting, transfers, log retention and email delivery; guidance v3 with remediation procedure; 99 tests pass; not published
+- [ ] P6 (dietary/accessibility sentence) deferred to the legal review; the new transfer sentence also needs the adviser
+- [ ] Owner: screenshot of the database region settings page before publishing "ours is in the European Union"
+- [ ] Owner decisions: "travel documents" wording in emails and screens; public promise to remove restricted information found by mistake
+- [ ] Final deep scan of the version to be published (last complete scan predates revision 7)
+- [ ] Android: wording, version 1.4.1 (code 6) and order prepared (android-deletion-wording-update.md); owner to approve the wording and the source change, and confirm in Expo that no build has a code above 5
+- Remaining steps for both tracks: client-emails/release-execution-checklist.md in Files
 - [ ] End of January 2027: compare Lovable's updated DPA with the saved signed copy
