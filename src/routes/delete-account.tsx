@@ -32,7 +32,7 @@ function DeleteAccountPage() {
       <p className="eyebrow text-gold">{LEGAL_NAME} · Golden Key Privé</p>
       <h1 className="mt-3 text-4xl md:text-5xl">Delete your account</h1>
       <p className="mt-4 text-navy/70">
-        You can ask us to delete your Golden Key Privé account and the details connected to it at any time. This applies to the website, to the Android app and, where available, to the iPhone app.
+        You can ask us to delete your Golden Key Privé account and the details connected to it at any time. This applies to the website and to the Android app.
       </p>
 
       <section className="mt-12">

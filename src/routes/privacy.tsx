@@ -7,7 +7,7 @@ export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
       { title: "Privacy policy — Golden Key Privé" },
-      { name: "description", content: "How Golden Key Concierge LLC handles the personal, travel and payment details in the Golden Key Privé website and mobile apps." },
+      { name: "description", content: "How Golden Key Concierge LLC handles the personal, travel and payment details in the Golden Key Privé website and Android app." },
       { property: "og:title", content: "Privacy policy — Golden Key Privé" },
       { property: "og:description", content: "What we collect, who receives it, how long we keep it and how to delete your account." },
       { property: "og:type", content: "website" },
@@ -44,7 +44,7 @@ function PrivacyPage() {
       <p className="eyebrow text-gold">{LEGAL_NAME} · Sint Maarten</p>
       <h1 className="mt-3 text-4xl md:text-5xl">Privacy policy</h1>
       <p className="mt-4 text-navy/70">
-        This policy covers the Golden Key Privé website at goldenkeyjourney.com and the Golden Key Privé apps for Android and, where available, iPhone. Last updated: [publication date].
+        This policy covers the Golden Key Privé website at goldenkeyjourney.com and the Golden Key Privé app for Android. Last updated: [publication date].
       </p>
 
       <div className="mt-12 space-y-10">
@@ -72,7 +72,7 @@ function PrivacyPage() {
               <><strong>Security and technical records.</strong> Each time you sign in, and each time the website or the app contacts our servers, the following is recorded automatically: your IP address, a description of your browser or device, the time, the address requested and, when you are signed in, your account number. An approximate location (city, region and country) is worked out from the IP address. Each sign-in session also keeps the IP address and device description with your account.</>,
             ]}
           />
-          <p>We do not collect card or bank details, your precise (GPS) location, your contacts, or advertising identifiers. The website never asks for your location; the approximate location above comes only from the IP address. For the mobile apps, see "The mobile apps" below.</p>
+          <p>We do not collect card or bank details, your precise (GPS) location, your contacts, or advertising identifiers. The website never asks for your location; the approximate location above comes only from the IP address. For the Android app, see "The Android app" below.</p>
         </Section>
 
         <Section title="Why we use it">
@@ -124,12 +124,12 @@ function PrivacyPage() {
 
         <Section title="Security, logs and backups">
           <p>Every connection between your device and our servers is encrypted. Passwords are stored only in a scrambled form that cannot be read back, by us or by anyone else. Each client can open only their own journeys, documents and invoices.</p>
-          <p>The security and technical records described under "What we collect" are kept in our hosting provider's logs, not in our own client records. They cover the website and the apps alike. Our team cannot browse them inside Golden Key Privé, and they cannot be erased for one person on request. They expire on the provider's own schedule. The provider does not publish a retention period for these logs, so we cannot state one here.</p>
+          <p>The security and technical records described under "What we collect" are kept in our hosting provider's logs, not in our own client records. They cover the website and the Android app alike. Our team cannot browse them inside Golden Key Privé, and they cannot be erased for one person on request. They expire on the provider's own schedule. The provider does not publish a retention period for these logs, so we cannot state one here.</p>
           <p>Our hosting provider takes a daily backup of the database. According to its documentation, backups are kept for about 14 days and do not include stored files. Details we delete can therefore remain in a backup until it expires.</p>
         </Section>
 
         <Section title="Website statistics and cookies">
-          <p><strong>This section applies to the website only.</strong> Activity in the mobile apps is described under "The mobile apps" below.</p>
+          <p><strong>This section applies to the website only.</strong> Activity in the Android app is described under "The Android app" below.</p>
           <p>We do not use visitor statistics, analytics or advertising tools on the website, on its public pages or on its signed-in pages. Page visits, clicks, journey numbers and page addresses are not recorded for statistics. Visitor statistics were used until 28 December 2026 and were switched off on that date; what was collected before then expires as described under "How long we keep it". It used no cookies and did not identify visitors.</p>
           <p>The security and technical records described under "What we collect" are separate from statistics and continue, because they are needed to keep accounts secure and to find and fix faults.</p>
           <p>The website loads its typefaces from Google Fonts, as described under "Services that receive your details".</p>
@@ -137,10 +137,9 @@ function PrivacyPage() {
           <p>When you sign in, your sign-in session is kept in your browser or on your phone so you stay signed in. Signing out removes it.</p>
         </Section>
 
-        <Section title="The mobile apps">
+        <Section title="The Android app">
           <p>The Android app is a native application built with Expo React Native. It is not yet distributed through Google Play; a test build (version 1.4.0) is used for internal testing only. That test build has been inspected: it asks for internet access only, and for no access to your location, contacts, camera, microphone, photo library, notifications or advertising identifier, and no advertising, analytics or crash-reporting component was identified in the checks performed. According to its reviewed source, the app does not use Google Fonts or website cookies. Your sign-in is kept in the phone&apos;s secure storage and is excluded from Android backups and device transfers; Android&apos;s backup feature is otherwise switched on for the app. These statements describe the inspected test build, not a version released through Google Play. We will verify the released version before it is offered there and update this policy at that time.</p>
           <p>The app uses our servers to sign you in, show your journeys, documents and invoices, send your experience requests and handle an account deletion request. The security and technical records described under "What we collect" apply to those requests.</p>
-          <p>Where an iPhone app is available, the same applies to it once its build has been verified; until then, this policy makes no separate statement about the contents of the iPhone app.</p>
         </Section>
 
         <Section title="How long we keep it">
