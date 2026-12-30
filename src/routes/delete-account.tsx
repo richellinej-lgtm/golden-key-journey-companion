@@ -21,7 +21,7 @@ const linkClass = "text-navy underline decoration-gold underline-offset-4";
 const STEPS = [
   "Sign in to Golden Key Privé, on this website or in the app.",
   "Open Account and choose “Delete my account”. You may give a reason, but you do not have to; the field can be left blank.",
-  "Confirm with your password. Your request is recorded and shown on your Account screen.",
+  "Confirm with your password. If you sign in with Google or Lovable and have never set a password, set one first with “Forgot your password?” on the sign-in page, or use “Cannot sign in?” below. Your request is recorded and shown on your Account screen.",
   `Your concierge reviews it and completes the deletion within ${DELETION_DAYS} days. You can withdraw the request until then.`,
   "When the deletion is completed, one confirmation email is sent to the address your account used. It is sent automatically; if that is not possible, your concierge sends it personally.",
 ];
@@ -96,6 +96,13 @@ function DeleteAccountPage() {
       </section>
 
       <section className="mt-12">
+        <h2 className="text-2xl">Details inside records we keep</h2>
+        <p className="mt-3 leading-relaxed text-navy/80">
+          Some records we keep are documents or free text, and they are kept as they were written. Journeys you shared with other travellers, and their documents, stay available to those travellers and may show your name and your reservations. Itineraries kept as booking records, invoice descriptions, and the reference and note of a verified payment may contain a name or other details that were typed into them, including details of children who travelled with you. Deleting your account removes your profile and its link to these records; it does not rewrite their text or edit the documents. Corrections to a payment reference or note are themselves recorded, with the earlier wording. Write to us if you would like a particular record reviewed: we will look at it by hand and tell you what can be removed and what we must keep.
+        </p>
+      </section>
+
+      <section className="mt-12">
         <h2 className="text-2xl">What cannot be removed straight away</h2>
         <ul className="mt-4 list-disc space-y-2 pl-5 leading-relaxed text-navy/80">
           {NOT_REMOVED_AT_ONCE.map((x) => <li key={x}>{x}</li>)}
@@ -103,7 +110,7 @@ function DeleteAccountPage() {
       </section>
 
       <p className="mt-12 leading-relaxed text-navy/70">
-        If you have a journey in progress or an open balance, your concierge will contact you before completing the deletion. More detail is in our{" "}
+        An open balance does not by itself stop your request from being completed. If you have a journey in progress or an open balance, your concierge will contact you before completing the deletion; unpaid invoices are kept with your other invoices. More detail is in our{" "}
         <Link to="/privacy" className={linkClass}>privacy policy</Link>.
       </p>
     </PublicPage>
