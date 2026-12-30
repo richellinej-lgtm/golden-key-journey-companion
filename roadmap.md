@@ -141,5 +141,6 @@
 - [ ] Android Google Play: approved production build after dependency issue resolution; successful AAB, exact final-AAB source-to-binary provenance, signing/final-artifact/device verification and truthful store/privacy/deletion disclosures; separate submission/release approval
 - Shared gates: existing-app compatibility of Lovable Cloud changes and accurate public privacy/deletion information. Production AAB completion is not a web gate; Phase 3 timed-email activation is not an Android gate unless specifically promised.
 - [x] Web/Phase 3 pre-publication review (30 Dec 2026 UTC, read-only): Stage 1 settings and delivery record verified (39 emails, test addresses only, no genuine payment or deletion yet), four scheduled controls off, no schedule registered, records unchanged, APK evidence identical; review and deletion wording saved in Files (client-emails/)
-- [ ] Deep scan of the latest saved version started 30 Dec 2026 02:22 UTC: read the result and report it to the owner
+- [x] Deep scan of the latest saved version (30 Dec 2026 02:25 UTC, up to date): no critical, six warnings; three accepted admin warnings, legacy Last notified (until step D), new: clients can read trips.is_test, admins can set login_removed_at directly
+- [ ] Owner decisions on the two new warnings: accept is_test visibility; approve a database guard so only the deletion process sets login_removed_at
 - [ ] Owner decisions: Version 5 approval and date; mobile-apps paragraph (current text implies Google Play distribution); step C with dormant publication or alone; step D timing
