@@ -46,8 +46,8 @@ use the editor.
 - Uploaded journey photos are deleted through removeUnusedPhotos() in src/lib/admin-actions.ts, which keeps a file while any reservation or cover in any journey uses it and deletes nothing when that check fails. Why: copied journeys share photo files.
 - trips.is_test marks a fictional test journey; business totals read invoices through businessInvoices() in src/lib/trip-utils.ts, and copies are never marked. Why: test amounts stay on file but out of reporting.
 
-- Timed journey emails use the journey-emails workflow, exact due-day sends and timed_email_markers; keep the schedule unregistered until approved. Why: no stale queued emails.
-- The Android request callback verifies request_acknowledgements.token; website and Android share its claim/key. Why: once only, no app release.
+- Timed journey emails: journey-emails workflow, exact due-day sends, timed_email_markers; schedule stays unregistered until approved. Why: no stale emails.
+- Android request callback verifies request_acknowledgements.token; web and Android share its claim/key. Why: once only.
 - Deletion guards keep reason (only completion erases it); login_removed_at sets only once the sign-in is gone, database-stamped, one-way. Why: trustworthy records.
 - Itinerary "Last notified" lives in admin-only public.trip_email_state; trips.itinerary_notified_at is only read (latestNotified()), never written or cleared without owner approval. Why: clients select * on trips.
-- Documents get new storage addresses after an access withdrawal only through rotateForRequest() in src/lib/document-rotation.server.ts (run as the signed-in administrator): intended address noted in public.document_address_changes (admin-only, append-only) before the file moves, entry updated second, moved back on failure; scope is ROTATION_LIVE in src/lib/document-rotation.ts, changed only with owner approval. Why: cached copies stop being served, no file is ever lost.
+- Document addresses change only via rotateForRequest() (document-rotation.server.ts): note in document_address_changes first, then move; scope ROTATION_LIVE needs owner approval. Why: no file lost.
