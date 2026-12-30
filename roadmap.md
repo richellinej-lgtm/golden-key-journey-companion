@@ -159,3 +159,9 @@
 - [ ] Owner: Android decisions D1–D3 (deletion wording frozen or updated, version code, order relative to the web release) before any production build
 - [ ] Owner: whether to test a real unsubscribe click (blocks the test address until resubscribed)
 - [ ] Owner: workspace settings 1–7 are hers to change; record which and when
+
+## Restricted information on Lovable (owner's rule, 30 Dec 2026)
+- [x] Read-only assessment: nothing restricted found in fields, 6 stored files or sign-in records; documents saved in Files (client-emails/)
+- [ ] User: supply Lovable Support's written clarification so Part G of the consolidated legal review can quote it (dietary/accessibility, transfers, hosting, retention, sub-processors still open)
+- [ ] User approval needed: privacy wording P1–P6 (revision 7), administrator guidance, renaming the "travel document" upload type and reminder lines (R3, R5, R6)
+- [ ] End of January 2027: compare Lovable's updated DPA with the saved signed copy
