@@ -172,6 +172,7 @@
 - [ ] Owner: confirm in Expo that no build has a code above 5; create marker branch android-1.4.0-frozen; apply the five files; send the commit reference for comparison
 - [ ] Unsubscribe/resubscribe test (approved): baseline recorded, waits on the owner's click (client-emails/unsubscribe-resubscribe-test-procedure.md)
 - [ ] Google sign-in deletion test: waits on the owner's disposable Google address (procedure v2)
-- [ ] Deep scan of revision 7 (ab74707) started 30 Dec 14:28 UTC: read and report the result
+- [x] Deep scan of revision 7 (ab74707), 30 Dec 14:32 UTC: no critical, five warnings (three accepted admin ones, Last notified until step D, new: a client whose access is switched off can still read their own experience requests)
+- [ ] Owner decision on the new warning (own requests readable after access is switched off): accept or restrict; a restriction is a live database change and needs approval and an Android 1.1–1.4 check
 - Remaining steps for both tracks: client-emails/release-execution-checklist.md in Files
 - [ ] End of January 2027: compare Lovable's updated DPA with the saved signed copy
