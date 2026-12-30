@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { travellerAccess } from "@/lib/access";
+import { portalSwitchedOff, travellerAccess } from "@/lib/access";
 
 const A = "client-a";
 const B = "client-b";
@@ -46,5 +46,16 @@ describe("journey access rule", () => {
     const cancelled = { ...inv(A, 3000, 0), cancelled_at: "2026-12-28T00:00:00Z" };
     expect(check([cancelled, inv(null, 2000, 1000)]).state).toBe("deposit");
     expect(check([cancelled]).canView).toBe(false);
+  });
+});
+
+describe("switched-off account", () => {
+  it("closes the portal for a client whose access is switched off", () => {
+    expect(portalSwitchedOff({ isAdmin: false, client: { access_enabled: false } })).toBe(true);
+  });
+  it("leaves an active client, an administrator and an unlinked sign-in as they are", () => {
+    expect(portalSwitchedOff({ isAdmin: false, client: { access_enabled: true } })).toBe(false);
+    expect(portalSwitchedOff({ isAdmin: true, client: { access_enabled: false } })).toBe(false);
+    expect(portalSwitchedOff({ isAdmin: false, client: null })).toBe(false);
   });
 });

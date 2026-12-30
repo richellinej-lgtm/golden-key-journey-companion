@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 const TABLES = ["trips", "itinerary_items", "trip_documents", "payments", "trip_clients", "clients", "client_sync"] as const;
-const KEYS = [["trips"], ["trip"], ["locked-trips"]];
+const KEYS = [["trips"], ["trip"], ["locked-trips"], ["me"]];
 
 /** Refetches journey data when an administrator changes it. Row-level security decides which changes arrive. */
 export function useLiveJourneys() {

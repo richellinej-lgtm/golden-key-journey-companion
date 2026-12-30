@@ -50,3 +50,8 @@ export function travellerAccess(input: { status: AccessStatus; enabled: boolean;
     ownInvoices: mine.some((i) => i.client_id === input.clientId),
   };
 }
+
+/** A client whose account an administrator switched off sees only the notice and their account page. Administrators are never switched off this way. */
+export function portalSwitchedOff(p: { isAdmin: boolean; client: { access_enabled: boolean } | null }): boolean {
+  return !p.isAdmin && p.client !== null && !p.client.access_enabled;
+}
