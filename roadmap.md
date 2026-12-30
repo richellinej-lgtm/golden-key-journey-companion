@@ -146,3 +146,6 @@
 - [ ] Deep scan of the version saved 30 Dec 02:35 UTC (refused: one finished minutes earlier); needed before publication
 - [ ] Step D: separate approval after Step C is verified live; copy later old-field times first (one fictional journey today)
 - [ ] Owner decisions: Version 5 approval and date; mobile-apps paragraph (current text implies Google Play distribution); step C with dormant publication or alone; step D timing
+- [x] Final pre-publication review (30 Dec 2026 UTC): iPhone references removed in Preview (policy revision 5, deletion wording v5_v2); Android 1.4.0 vs Version 5 deletion wording comparison, revised legal brief and complete wording document saved in Files (client-emails/); Stage 1 on, all other controls off, no schedule, records identical, no email sent
+- [ ] Deep scan started 30 Dec 02:41 UTC on the version with the sign-in removed correction (saved just before the wording-only iPhone removal): read and report the result
+- [ ] Android production release decision: update the app's deletion lists to Version 5 (ends the 1.4.0 freeze) or release as frozen with the in-app link (android-deletion-wording-comparison.md, D1–D5)
