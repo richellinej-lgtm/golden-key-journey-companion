@@ -154,3 +154,8 @@
 - [ ] Blockers: legal review (legal-review-consolidated.md), owner approval of wording and date, owner approval of dormant publication with step C; optional up-to-date deep scan
 - [x] Business plan verified read-only (30 Dec 2026 UTC): billing record shows Business; DPA included via the Terms of Service, signed copy saved in Files; SCCs/UK Addendum, AI-training default and workspace controls documented; consolidated legal review v3 (S11–S16), brief v5, readiness report v8 saved; no setting, app file, email control or record changed
 - [ ] Adviser: DPA sufficiency and its sensitive-data restriction against stored travel documents (S11), with the rest of the legal review; owner: keep proof of the upgrade date
+- [x] Technical preparations (30 Dec 2026 UTC, nothing published): signed DPA compared with the web text (9 differences, S17 added); Business workspace setting recommendations (none changed); 10 simulated-calendar tests added (99 tests pass); Google sign-in deletion test procedure; Android production build plan; list of tests that need publication; all in Files (client-emails/)
+- [ ] Owner: new Google account and go-ahead for the Google sign-in deletion test (Preview, creates one fictional client and sends three emails to that address)
+- [ ] Owner: Android decisions D1–D3 (deletion wording frozen or updated, version code, order relative to the web release) before any production build
+- [ ] Owner: whether to test a real unsubscribe click (blocks the test address until resubscribed)
+- [ ] Owner: workspace settings 1–7 are hers to change; record which and when
