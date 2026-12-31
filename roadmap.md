@@ -197,3 +197,6 @@
 - [x] Test journey restored from the record (31 Dec 02:45 UTC): archived, both accounts off, traveller 1 back to payment rule, traveller 2 removed, the two sample files removed; address-change and Email activity entries of the test kept; all other records, payments, files and email settings identical (security/final-verification-report.md)
 - [x] Final release approval checklist saved (security/final-release-approval-checklist.md); nothing approved, switched on or published
 - [x] Empty draft "New journey" (created in the portal 02:34 UTC, 31 Dec) removed on the owner's instruction after confirming it was empty; 25 journeys as before, other records identical
+- [x] Android 1.4.1 production release preparation reviewed 31 Dec 2026 (Files: android-1.4.1/android-1.4.1-production-release-preparation.md): package still fits the branch, 14 tests pass on a copy; Expo incident of 27 Dec recorded as resolved; nothing built, applied or submitted
+- [ ] Owner, before any Android build: highest code in the Expo build list; backend values in Expo's production group; signing key fingerprint; freeze branch; apply the five files; Play Console account type
+- [ ] Android approvals, each separate: internal test build, production AAB, Play internal testing upload, submission
