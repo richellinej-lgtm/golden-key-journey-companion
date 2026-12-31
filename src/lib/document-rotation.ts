@@ -3,11 +3,14 @@ import { travellerAccess, type AccessStatus, type InvoiceLike } from "./access";
 /**
  * Documents get a new storage address when access to their journey is withdrawn, so a copy kept by the
  * file service under the old address stops being served. Contents are moved, never rewritten.
- * Until the owner approves it for genuine documents, only fictional test journeys are covered.
+ * Approved by the owner on 31 December 2026 for genuine journeys in Preview; publishing needs her separate approval.
  */
-export const ROTATION_LIVE = false;
-/** While not live: only documents added to a test journey after this moment are moved. */
-export const ROTATION_PREVIEW_FROM = "2026-12-30T15:30:00Z";
+export const ROTATION_LIVE = true;
+/**
+ * Only documents added after this moment are ever moved. The files uploaded before the protection existed keep their
+ * address and contents until the owner separately approves migrating them.
+ */
+export const ROTATION_COVERS_FROM = "2026-12-30T15:30:00Z";
 
 export type RotationCause = "revoked" | "account_off" | "unpublished" | "payment_voided" | "traveller_removed" | "payment_rule" | "invoice_changed" | "client_removed" | "retry";
 export type WithdrawalCause = Exclude<RotationCause, "retry">;
@@ -20,14 +23,14 @@ export type RotationScope = { tripId: string } | { clientId: string };
 export type ViewerSnapshot = { tripId: string; viewers: string[] | null };
 
 export function rotationCovers(trip: { is_test: boolean }, doc: { created_at: string }, live: boolean = ROTATION_LIVE): boolean {
-  return live || (trip.is_test && Date.parse(doc.created_at) >= Date.parse(ROTATION_PREVIEW_FROM));
+  return (live || trip.is_test) && Date.parse(doc.created_at) >= Date.parse(ROTATION_COVERS_FROM);
 }
 
 /**
- * Uploaded photos use the same protection. Until the owner approves it for genuine journeys, a photo moves only
- * when its own folder's journey and every journey showing it are fictional test journeys.
+ * Uploaded photos use the same protection (approved with the documents, 31 December 2026). While the switch is off,
+ * a photo moves only when its own folder's journey and every journey showing it are fictional test journeys.
  */
-export const PHOTO_ROTATION_LIVE = false;
+export const PHOTO_ROTATION_LIVE = true;
 export function photoRotationCovers(journeys: (boolean | undefined)[], live: boolean = PHOTO_ROTATION_LIVE): boolean {
   return live || (journeys.length > 0 && journeys.every((isTest) => isTest === true));
 }

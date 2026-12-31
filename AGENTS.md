@@ -50,4 +50,4 @@ use the editor.
 - Android request callback verifies request_acknowledgements.token; web and Android share its claim/key. Why: once only.
 - Deletion guards keep reason (only completion erases it); login_removed_at sets only once the sign-in is gone, database-stamped, one-way. Why: trustworthy records.
 - Itinerary "Last notified" lives in admin-only public.trip_email_state; trips.itinerary_notified_at is only read (latestNotified()), never written or cleared without owner approval. Why: clients select * on trips.
-- Access-withdrawing admin actions run in useAccessWatch().watch(); documents and photos move only via rotateForRequest(); ROTATION_LIVE/PHOTO_ROTATION_LIVE need owner approval. Why: no file lost.
+- Access-withdrawing admin actions run in useAccessWatch().watch(); documents and photos move only via rotateForRequest(); rotation switches need owner approval; documents before ROTATION_COVERS_FROM never move. Why: no file lost.
