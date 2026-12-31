@@ -185,6 +185,7 @@
 - [x] Remaining screen tests (31 Dec): invoice cancel/restore/delete, client removal, account deletion clicked through in Preview with fictional records, 9 checks passed; records identical afterwards (results in Files: document-rotation-final-checks-results.md)
 - [x] Private photos tested (31 Dec): same kept-copy exposure as documents had, links valid 5 minutes; nothing built
 - [x] Photo proposal written on the owner's request, 31 Dec (security/private-photo-protection-proposal.md): no uploaded photo exists today; recommends accepting now with a guidance sentence, address change for photos as a prepared next step; nothing built
-- [ ] User: decide on the photo proposal (A accept / B address change for photos / C shorter links)
-- [ ] User: Android 1.4.0 device test per android-1.4.0-document-rotation-device-test.md
-- [ ] User: approve the final results; separate approval to cover genuine documents (ROTATION_LIVE) and to publish
+- [x] Owner chose to protect private photos (31 Dec): built in Preview as an extension of the document mechanism (same check, record and "Try again"); shared photos re-pointed in every journey at once; 56 fictional checks, on-screen test (6 checks), 117 automated tests, review clean, quick scan clean (security/private-photo-rotation-results.md); PHOTO_ROTATION_LIVE off, not published
+- [ ] Deep security scan of the version with the photo protection (not run; owner to decide)
+- [ ] User: Android 1.4.0 device test per android-1.4.0-document-and-photo-rotation-device-test_v2.md (documents and photos)
+- [ ] User: approve the final results; separate approval to cover genuine documents (ROTATION_LIVE), genuine photos (PHOTO_ROTATION_LIVE) and to publish

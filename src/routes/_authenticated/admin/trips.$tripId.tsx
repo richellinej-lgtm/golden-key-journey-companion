@@ -111,7 +111,7 @@ const docMovesQuery = (tripId: string) =>
   queryOptions({
     queryKey: ["admin", "doc-moves", tripId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("document_address_changes").select("id, document_id, kind, old_path, cause, outcome, changed_at").eq("trip_id", tripId).order("changed_at", { ascending: false }).limit(30);
+      const { data, error } = await supabase.from("document_address_changes").select("id, document_id, kind, old_path, cause, outcome, changed_at").eq("trip_id", tripId).order("changed_at", { ascending: false }).limit(300);
       if (error) throw error;
       return data;
     },
@@ -175,7 +175,7 @@ function Details({ trip }: { trip: Trip }) {
   const [f, setF] = useState(trip);
   const set = <K extends keyof Trip>(k: K, v: Trip[K]) => setF((p) => ({ ...p, [k]: v }));
   // When the cover is given a new address after access was withdrawn, a form that still shows the old one follows it,
-  // so a later save cannot put the old address back.
+  // and an untouched cover is never written, so a later save cannot put an old address back.
   const [knownCover, setKnownCover] = useState(trip.cover_image_url);
   if (trip.cover_image_url !== knownCover) {
     setKnownCover(trip.cover_image_url);
@@ -188,7 +188,7 @@ function Details({ trip }: { trip: Trip }) {
       const change = async () => {
         const { error } = await supabase.from("trips").update({
           title: v.title, destination: v.destination, country: v.country, start_date: v.start_date || null, end_date: v.end_date || null,
-          summary: v.summary, cover_image_url: v.cover_image_url, concierge_name: v.concierge_name, concierge_whatsapp: v.concierge_whatsapp,
+          summary: v.summary, ...(v.cover_image_url !== knownCover ? { cover_image_url: v.cover_image_url } : {}), concierge_name: v.concierge_name, concierge_whatsapp: v.concierge_whatsapp,
           status: v.status, is_template: v.is_template, updated_at: new Date().toISOString(),
         }).eq("id", trip.id);
         if (error) throw error;
@@ -341,20 +341,19 @@ function Items({ tripId, items, canNotify }: { tripId: string; items: Item[]; ca
   const sorted = [...items].sort((a, b) => (a.day_date ?? "9").localeCompare(b.day_date ?? "9") || (a.start_time ?? "").localeCompare(b.start_time ?? ""));
   const save = useMutation({
     mutationFn: async (it: Partial<Item>) => {
-      // A photo left untouched in the window keeps the reservation's current address, which may have changed since the window opened.
-      const current = items.find((x) => x.id === it.id);
-      const photo = current && it.image_url === edit?.image_url ? current.image_url : it.image_url;
+      // A photo left untouched in the window is not written at all, so an address that changed since the window opened is never put back.
+      const untouched = !!it.id && it.image_url === edit?.image_url;
       const row = {
         trip_id: tripId, category: it.category ?? "other", title: it.title ?? "", day_date: it.day_date || null, start_time: it.start_time || null,
         end_time: it.end_time || null, description: it.description ?? null, location: it.location ?? null, meeting_point: it.meeting_point ?? null,
-        provider: it.provider ?? null, confirmation_code: it.confirmation_code ?? null, instructions: it.instructions ?? null, image_url: photo ?? null,
+        provider: it.provider ?? null, confirmation_code: it.confirmation_code ?? null, instructions: it.instructions ?? null, ...(untouched ? {} : { image_url: it.image_url ?? null }),
         sort_order: it.sort_order ?? 0,
       };
       const { error } = it.id ? await supabase.from("itinerary_items").update(row).eq("id", it.id) : await supabase.from("itinerary_items").insert(row);
       if (error) throw error;
       // A replaced photo is deleted once nothing uses it any more.
-      const before = current?.image_url;
-      if (before && before !== row.image_url) await removeUnusedPhotos([before]);
+      const before = items.find((x) => x.id === it.id)?.image_url;
+      if (!untouched && before && before !== (it.image_url ?? null)) await removeUnusedPhotos([before]);
     },
     onSuccess: () => { toast.success("Reservation saved"); setEdit(null); void refresh(); },
     onError: () => toast.error("Could not save — a title is required."),
