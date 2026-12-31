@@ -15,6 +15,12 @@ export const completeAccountDeletion = createServerFn({ method: "POST" })
     const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (!isAdmin) throw new Error("Only administrators can complete an account deletion.");
 
+    // Noted beforehand: who can view the journeys this client shares, so their documents get new addresses once the client is gone.
+    const { rotateForRequest, snapshotViewers } = await import("./document-rotation.server");
+    const { data: asked } = await context.supabase.from("account_deletion_requests").select("client_id").eq("id", data.requestId).maybeSingle();
+    const scope = asked?.client_id ? { clientId: asked.client_id } : null;
+    const before = scope ? await snapshotViewers(context.supabase, scope).catch(() => null) : null;
+
     const { data: result, error } = await context.supabase.rpc("complete_account_deletion", {
       _request_id: data.requestId,
       _delete_documents: data.deleteDocuments,
@@ -35,6 +41,17 @@ export const completeAccountDeletion = createServerFn({ method: "POST" })
       if (fileErr) {
         console.error(fileErr);
         filesLeft = paths.length;
+      }
+    }
+
+    // A problem here is only logged and reported; it never undoes or holds up the deletion.
+    let addressesLeft = 0;
+    if (scope) {
+      try {
+        addressesLeft = (await rotateForRequest(context.supabase, { cause: "client_removed", scope, before })).failed;
+      } catch (e) {
+        console.error("document addresses not changed after account deletion", e);
+        addressesLeft = 1;
       }
     }
 
@@ -83,5 +100,6 @@ export const completeAccountDeletion = createServerFn({ method: "POST" })
     const kept = done.outcome === "anonymised" ? " Invoices were kept without contact details." : "";
     const files = filesLeft ? ` ${filesLeft} stored file(s) could not be removed and need removing by hand.` : "";
     const docs = done.documents_kept ? ` ${done.documents_kept} private document(s) kept for the stated reason.` : "";
-    return { ok: true, message: `Account deleted and sign-in removed.${kept}${docs}${files}`, confirmEmail: sent || confirmation === "already" ? null : confirmEmail, confirmation, confirmationReason };
+    const moved = addressesLeft ? " Documents on a shared journey could not be given new addresses; use “Try again” under Documents on that journey." : "";
+    return { ok: true, message: `Account deleted and sign-in removed.${kept}${docs}${files}${moved}`, confirmEmail: sent || confirmation === "already" ? null : confirmEmail, confirmation, confirmationReason };
   });

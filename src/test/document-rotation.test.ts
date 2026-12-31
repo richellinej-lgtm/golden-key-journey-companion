@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ROTATION_LIVE, ROTATION_PREVIEW_FROM, rotatedPath, rotationCovers, rotationMessage, travellersLockedByVoid } from "@/lib/document-rotation";
+import { ROTATION_LIVE, ROTATION_PREVIEW_FROM, rotatedPath, rotationCovers, journeyViewers, lostAccess, rotationMessage } from "@/lib/document-rotation";
 
 const A = "client-a";
 const B = "client-b";
 const inv = (id: string, client_id: string | null, amount: number, amount_paid: number) => ({ id, client_id, amount, amount_paid });
 const auto = (clientId: string) => ({ clientId, status: "auto" as const, enabled: true });
+const granted = (clientId: string) => ({ clientId, status: "granted" as const, enabled: true });
 
 describe("document address rotation", () => {
   it("is not switched on for genuine documents", () => expect(ROTATION_LIVE).toBe(false));
@@ -23,23 +24,46 @@ describe("document address rotation", () => {
     expect(rotatedPath(first!, 1768000000000, "ffff0000")).toBe("trip-1/docs/1768000000000-ffff0000-Hotel_voucher.pdf");
     expect(rotatedPath("no-folder.pdf", 1, "ab12cd34")).toBeNull();
   });
+  const open = { status: "published", is_template: false };
+  const lost = (before: Parameters<typeof journeyViewers>[0], after: Parameters<typeof journeyViewers>[0]) => lostAccess(journeyViewers(before), journeyViewers(after));
   it("moves documents when a voided payment locks a traveller on the payment rule", () => {
-    expect(travellersLockedByVoid({ invoices: [inv("i1", A, 1000, 0)], voidedInvoiceId: "i1", voidedAmount: 500, travellers: [auto(A)] })).toEqual([A]);
+    expect(lost({ trip: open, invoices: [inv("i1", A, 1000, 500)], travellers: [auto(A)] }, { trip: open, invoices: [inv("i1", A, 1000, 0)], travellers: [auto(A)] })).toEqual([A]);
   });
   it("does not move documents when the deposit is still met after the void", () => {
-    expect(travellersLockedByVoid({ invoices: [inv("i1", A, 1000, 500)], voidedInvoiceId: "i1", voidedAmount: 300, travellers: [auto(A)] })).toEqual([]);
+    expect(lost({ trip: open, invoices: [inv("i1", A, 1000, 800)], travellers: [auto(A)] }, { trip: open, invoices: [inv("i1", A, 1000, 500)], travellers: [auto(A)] })).toEqual([]);
   });
-  it("does not move documents when the traveller had no access before the void", () => {
-    expect(travellersLockedByVoid({ invoices: [inv("i1", A, 1000, 0)], voidedInvoiceId: "i1", voidedAmount: 100, travellers: [auto(A)] })).toEqual([]);
+  it("does not move documents when the traveller had no access before the change", () => {
+    expect(lost({ trip: open, invoices: [inv("i1", A, 1000, 100)], travellers: [auto(A)] }, { trip: open, invoices: [inv("i1", A, 1000, 0)], travellers: [auto(A)] })).toEqual([]);
   });
-  it("ignores travellers granted access by an administrator, revoked or switched off", () => {
+  it("moves documents when a traveller is removed from the journey, and not when they could not view it", () => {
     const invoices = [inv("i1", null, 1000, 0)];
-    const travellers = [{ clientId: A, status: "granted" as const, enabled: true }, { clientId: B, status: "revoked" as const, enabled: true }, { clientId: "c", status: "auto" as const, enabled: false }];
-    expect(travellersLockedByVoid({ invoices, voidedInvoiceId: "i1", voidedAmount: 1000, travellers })).toEqual([]);
+    expect(lost({ trip: open, invoices, travellers: [granted(A), granted(B)] }, { trip: open, invoices, travellers: [granted(B)] })).toEqual([A]);
+    expect(lost({ trip: open, invoices, travellers: [auto(A), granted(B)] }, { trip: open, invoices, travellers: [granted(B)] })).toEqual([]);
+  });
+  it("moves documents when a traveller returns to the payment rule without a verified deposit, and not with one", () => {
+    expect(lost({ trip: open, invoices: [inv("i1", null, 1000, 499)], travellers: [granted(A)] }, { trip: open, invoices: [inv("i1", null, 1000, 499)], travellers: [auto(A)] })).toEqual([A]);
+    expect(lost({ trip: open, invoices: [inv("i1", null, 1000, 500)], travellers: [granted(A)] }, { trip: open, invoices: [inv("i1", null, 1000, 500)], travellers: [auto(A)] })).toEqual([]);
+  });
+  it("moves documents when a new invoice means the 50% deposit is no longer met", () => {
+    const before = [inv("i1", null, 1000, 500)];
+    expect(lost({ trip: open, invoices: before, travellers: [auto(A), granted(B)] }, { trip: open, invoices: [...before, inv("i2", null, 200, 0)], travellers: [auto(A), granted(B)] })).toEqual([A]);
+    expect(lost({ trip: open, invoices: [inv("i1", null, 1000, 600)], travellers: [auto(A)] }, { trip: open, invoices: [inv("i1", null, 1000, 600), inv("i2", null, 200, 0)], travellers: [auto(A)] })).toEqual([]);
   });
   it("judges separately invoiced travellers on their own invoices", () => {
-    const invoices = [inv("shared", null, 4000, 0), inv("own-b", B, 1000, 1000)];
-    expect(travellersLockedByVoid({ invoices, voidedInvoiceId: "shared", voidedAmount: 2000, travellers: [auto(A), auto(B)] })).toEqual([A]);
+    const shared = inv("shared", null, 4000, 2000);
+    const travellers = [auto(A), auto(B)];
+    expect(lost({ trip: open, invoices: [shared], travellers }, { trip: open, invoices: [shared, inv("own-b", B, 1000, 0)], travellers })).toEqual([B]);
+  });
+  it("treats everyone as having lost access when the journey is unpublished or made a template", () => {
+    const state = { invoices: [], travellers: [granted(A), granted(B)] };
+    expect(lost({ trip: open, ...state }, { trip: { status: "draft", is_template: false }, ...state })).toEqual([A, B]);
+    expect(lost({ trip: open, ...state }, { trip: { status: "published", is_template: true }, ...state })).toEqual([A, B]);
+  });
+  it("counts a revoked or switched-off traveller as having lost access, and nobody when nothing changed", () => {
+    const invoices = [inv("i1", null, 1000, 0)];
+    expect(lost({ trip: open, invoices, travellers: [granted(A), granted(B)] }, { trip: open, invoices, travellers: [{ ...granted(A), status: "revoked" as const }, granted(B)] })).toEqual([A]);
+    expect(lost({ trip: open, invoices, travellers: [granted(A)] }, { trip: open, invoices, travellers: [{ ...granted(A), enabled: false }] })).toEqual([A]);
+    expect(lost({ trip: open, invoices, travellers: [granted(A)] }, { trip: open, invoices, travellers: [granted(A)] })).toEqual([]);
   });
   it("reports a failed move as an error and stays quiet when nothing moved", () => {
     expect(rotationMessage({ moved: 2, failed: 1, held: 0 })?.tone).toBe("error");

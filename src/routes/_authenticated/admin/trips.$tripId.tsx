@@ -8,8 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { tripDetailQuery, openDocument } from "@/lib/trip-queries";
 import { duplicateTrip, removeTripDocument, removeUnusedPhotos, uploadTripFile } from "@/lib/admin-actions";
 import { meQuery } from "@/lib/session";
-import { rotationMessage, type RotationCause } from "@/lib/document-rotation";
-import { rotateDocumentAddresses } from "@/lib/document-rotation.functions";
+import type { RotationCause } from "@/lib/document-rotation";
+import { useAccessWatch } from "@/hooks/use-access-watch";
 import { travellerAccess, type AccessStatus } from "@/lib/access";
 import { EMAIL_LIVE, businessDay, businessToday, outcomeMessage, type EmailResult } from "@/lib/client-emails";
 import { getItineraryAudience, notifyItineraryUpdate, sendAccessEmailsForTrip, sendPaymentEmails } from "@/lib/client-emails.functions";
@@ -94,33 +94,15 @@ function useAccessEmails(tripId: string) {
   };
 }
 
-type Withdrawal =
-  | { cause: "revoked"; tripId: string; clientId: string }
-  | { cause: "unpublished" | "retry"; tripId: string }
-  | { cause: "payment_voided"; receiptId: string };
-
-/** After access has been withdrawn, gives the journey's documents new addresses. A problem here is only reported; it never undoes the withdrawal. */
-function useProtectDocuments() {
-  const rotate = useServerFn(rotateDocumentAddresses);
-  const qc = useQueryClient();
-  return async (w: Withdrawal) => {
-    try {
-      const r = await rotate({ data: w });
-      const m = rotationMessage(r);
-      if (m) toast[m.tone](m.text);
-      else if (w.cause === "retry") toast.message("No document needed a new address.");
-      if (r.moved || r.failed) await Promise.all([qc.invalidateQueries({ queryKey: ["trip"] }), qc.invalidateQueries({ queryKey: ["admin", "doc-moves"] })]);
-    } catch {
-      toast.error("Access was withdrawn, but the documents could not be given new addresses.");
-    }
-  };
-}
-
 const MOVE_CAUSE: Record<RotationCause | "rollback", string> = {
   revoked: "traveller revoked",
   account_off: "client account switched off",
   unpublished: "journey unpublished",
   payment_voided: "payment voided",
+  traveller_removed: "traveller removed",
+  payment_rule: "switched to the payment rule",
+  invoice_changed: "invoice changed",
+  client_removed: "client removed",
   retry: "tried again",
   rollback: "moved back",
 };
@@ -188,18 +170,22 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function Details({ trip }: { trip: Trip }) {
   const refresh = useRefresh(trip.id);
   const accessEmails = useAccessEmails(trip.id);
-  const protectDocuments = useProtectDocuments();
+  const access = useAccessWatch();
   const [f, setF] = useState(trip);
   const set = <K extends keyof Trip>(k: K, v: Trip[K]) => setF((p) => ({ ...p, [k]: v }));
   const save = useMutation({
     mutationFn: async (patch?: Partial<Trip>) => {
       const v = { ...f, ...patch };
-      const { error } = await supabase.from("trips").update({
-        title: v.title, destination: v.destination, country: v.country, start_date: v.start_date || null, end_date: v.end_date || null,
-        summary: v.summary, cover_image_url: v.cover_image_url, concierge_name: v.concierge_name, concierge_whatsapp: v.concierge_whatsapp,
-        status: v.status, is_template: v.is_template, updated_at: new Date().toISOString(),
-      }).eq("id", trip.id);
-      if (error) throw error;
+      const closes = trip.status === "published" && !trip.is_template && (v.status !== "published" || v.is_template);
+      const change = async () => {
+        const { error } = await supabase.from("trips").update({
+          title: v.title, destination: v.destination, country: v.country, start_date: v.start_date || null, end_date: v.end_date || null,
+          summary: v.summary, cover_image_url: v.cover_image_url, concierge_name: v.concierge_name, concierge_whatsapp: v.concierge_whatsapp,
+          status: v.status, is_template: v.is_template, updated_at: new Date().toISOString(),
+        }).eq("id", trip.id);
+        if (error) throw error;
+      };
+      await (closes ? access.watch("unpublished", { tripId: trip.id }, change) : change());
     },
     onSuccess: (_d, patch) => {
       toast.success("Saved");
@@ -207,7 +193,6 @@ function Details({ trip }: { trip: Trip }) {
       const v = { ...f, ...patch };
       if (v.cover_image_url !== trip.cover_image_url) void removeUnusedPhotos([trip.cover_image_url]);
       if (v.status === "published" && !v.is_template) void accessEmails();
-      else if (trip.status === "published" && !trip.is_template) void protectDocuments({ cause: "unpublished", tripId: trip.id });
     },
     onError: () => toast.error("Could not save."),
   });
@@ -269,22 +254,31 @@ function Assign({ tripId, payments, published }: { tripId: string; payments: Pay
   const { data: assigned } = useSuspenseQuery(assignmentsQuery(tripId));
   const refresh = useRefresh(tripId);
   const accessEmails = useAccessEmails(tripId);
-  const protectDocuments = useProtectDocuments();
+  const access = useAccessWatch();
   const toggle = useMutation({
     mutationFn: async ({ id, on }: { id: string; on: boolean }) => {
-      const { error } = on
-        ? await supabase.from("trip_clients").insert({ trip_id: tripId, client_id: id })
-        : await supabase.from("trip_clients").delete().eq("trip_id", tripId).eq("client_id", id);
-      if (error) throw error;
+      if (on) {
+        const { error } = await supabase.from("trip_clients").insert({ trip_id: tripId, client_id: id });
+        if (error) throw error;
+        return;
+      }
+      await access.watch("traveller_removed", { tripId }, async () => {
+        const { error } = await supabase.from("trip_clients").delete().eq("trip_id", tripId).eq("client_id", id);
+        if (error) throw error;
+      });
     },
     onSuccess: (_d, v) => { void refresh(); if (v.on) void accessEmails(); },
   });
   const setStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: AccessStatus }) => {
-      const { error } = await supabase.from("trip_clients").update({ access_status: status }).eq("trip_id", tripId).eq("client_id", id);
-      if (error) throw error;
+      const change = async () => {
+        const { error } = await supabase.from("trip_clients").update({ access_status: status }).eq("trip_id", tripId).eq("client_id", id);
+        if (error) throw error;
+      };
+      // Granting never takes a journey away; revoking and returning to the payment rule can.
+      await (status === "granted" ? change() : access.watch(status === "revoked" ? "revoked" : "payment_rule", { tripId }, change));
     },
-    onSuccess: (_d, v) => { toast.success("Access updated"); void refresh(); if (v.status !== "revoked") void accessEmails(); else void protectDocuments({ cause: "revoked", tripId, clientId: v.id }); },
+    onSuccess: (_d, v) => { toast.success("Access updated"); void refresh(); if (v.status !== "revoked") void accessEmails(); },
     onError: () => toast.error("Could not change access."),
   });
   const travellers = assigned.flatMap((a) => {
@@ -492,7 +486,7 @@ function ItemDialog({ tripId, item, onClose, onSave, saving }: { tripId: string;
 
 function Documents({ tripId, docs }: { tripId: string; docs: { id: string; title: string; kind: string; storage_path: string }[] }) {
   const refresh = useRefresh(tripId);
-  const protectDocuments = useProtectDocuments();
+  const access = useAccessWatch();
   const { data: allMoves = [] } = useQuery(docMovesQuery(tripId));
   // The address is written down before each move; that note is shown only while it is the latest entry for its document.
   const moves = allMoves.filter((m, i) => m.outcome !== "needs_attention" || allMoves.findIndex((x) => x.document_id === m.document_id) === i);
@@ -544,7 +538,7 @@ function Documents({ tripId, docs }: { tripId: string; docs: { id: string; title
       {unfinished > 0 && (
         <div role="alert" className="mt-4 grid gap-3 rounded-sm border border-destructive p-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
           <p>{unfinished === 1 ? "One document" : `${unfinished} documents`} could not be given a new address after access was withdrawn. The {unfinished === 1 ? "file is" : "files are"} intact.</p>
-          <Button size="sm" variant="outline" disabled={retrying} onClick={() => { setRetrying(true); void protectDocuments({ cause: "retry", tripId }).finally(() => setRetrying(false)); }}>{retrying ? "Trying…" : "Try again"}</Button>
+          <Button size="sm" variant="outline" disabled={retrying} onClick={() => { setRetrying(true); void access.retry(tripId).finally(() => setRetrying(false)); }}>{retrying ? "Trying…" : "Try again"}</Button>
         </div>
       )}
       {moves.length > 0 && (
@@ -573,17 +567,18 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
   const nameOf = (id: string | null) => (id ? clients.find((c) => c.id === id)?.full_name ?? "Traveller" : "Whole booking");
   const blank = { description: "", amount: 0, currency: "USD", due_date: "", payment_link: "", client_id: "" };
   const [f, setF] = useState(blank);
+  const access = useAccessWatch();
   const [recordFor, setRecordFor] = useState<Payment | null>(null);
   const [detailsFor, setDetailsFor] = useState<{ receipt: Receipt; currency: string; invoice: string } | null>(null);
   const [voidFor, setVoidFor] = useState<{ receipt: Receipt; currency: string } | null>(null);
+  // A new, restored, cancelled or deleted invoice changes what is owed, so it can lock a journey for a traveller on the payment rule.
+  const invoiceChange = (change: () => PromiseLike<{ error: unknown }>) =>
+    access.watch("invoice_changed", { tripId }, async () => { const { error } = await change(); if (error) throw error; });
   const add = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.from("payments").insert({
-        trip_id: tripId, description: f.description, amount: f.amount, currency: f.currency,
-        due_date: f.due_date || null, payment_link: f.payment_link || null, client_id: f.client_id || null,
-      });
-      if (error) throw error;
-    },
+    mutationFn: () => invoiceChange(() => supabase.from("payments").insert({
+      trip_id: tripId, description: f.description, amount: f.amount, currency: f.currency,
+      due_date: f.due_date || null, payment_link: f.payment_link || null, client_id: f.client_id || null,
+    })),
     onSuccess: () => { setF(blank); void refresh(); },
     onError: () => toast.error("Please add a description."),
   });
@@ -592,14 +587,13 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
     onSuccess: () => refresh(),
   });
   const del = useMutation({
-    mutationFn: async (id: string) => { const { error } = await supabase.from("payments").delete().eq("id", id); if (error) throw error; },
+    mutationFn: (id: string) => invoiceChange(() => supabase.from("payments").delete().eq("id", id)),
     onSuccess: () => { toast.success("Invoice deleted"); void refresh(); },
     onError: () => toast.error("This invoice has payment records and cannot be deleted. Cancel it instead."),
   });
   const setCancelled = useMutation({
     mutationFn: async ({ id, cancel }: { id: string; cancel: boolean }) => {
-      const { error } = await supabase.from("payments").update({ cancelled_at: cancel ? new Date().toISOString() : null }).eq("id", id);
-      if (error) throw error;
+      await invoiceChange(() => supabase.from("payments").update({ cancelled_at: cancel ? new Date().toISOString() : null }).eq("id", id));
       return cancel;
     },
     onSuccess: (cancel) => { toast.success(cancel ? "Invoice cancelled. It no longer counts toward what is owed." : "Invoice restored"); void refresh(); },
@@ -684,17 +678,17 @@ function Payments({ tripId, payments }: { tripId: string; payments: Payment[] })
         <Button type="submit" className="bg-navy text-ivory sm:col-span-6">Add invoice</Button>
       </form>
       <RecordPaymentDialog payment={recordFor} travellers={travellers} ownerName={recordFor?.client_id ? nameOf(recordFor.client_id) : null} onClose={() => setRecordFor(null)} onSaved={() => { setRecordFor(null); void refresh(); }} />
-      <VoidPaymentDialog target={voidFor} onClose={() => setVoidFor(null)} onSaved={() => { setVoidFor(null); void refresh(); }} />
+      <VoidPaymentDialog tripId={tripId} target={voidFor} onClose={() => setVoidFor(null)} onSaved={() => { setVoidFor(null); void refresh(); }} />
       <ReceiptDetailsDialog details={detailsFor} myId={me?.userId ?? null} onClose={() => setDetailsFor(null)} onSaved={(receipt) => { setDetailsFor((d) => (d ? { ...d, receipt } : d)); void refresh(); }} />
     </Section>
   );
 }
 
 /** Voids a verified payment with the reason it no longer counts, or adds that reason to a payment voided without one. Voiding records what happened; it moves no money. */
-function VoidPaymentDialog({ target, onClose, onSaved }: { target: { receipt: Receipt; currency: string } | null; onClose: () => void; onSaved: () => void }) {
+function VoidPaymentDialog({ tripId, target, onClose, onSaved }: { tripId: string; target: { receipt: Receipt; currency: string } | null; onClose: () => void; onSaved: () => void }) {
   const r = target?.receipt ?? null;
   const explainOnly = !!r?.voided_at;
-  const protectDocuments = useProtectDocuments();
+  const access = useAccessWatch();
   const [f, setF] = useState({ reason: "", detail: "" });
   const [shown, setShown] = useState<string | null>(null);
   if ((r?.id ?? null) !== shown) {
@@ -707,13 +701,15 @@ function VoidPaymentDialog({ target, onClose, onSaved }: { target: { receipt: Re
       const patch = voidReasonPatch(f);
       if (patch === "reason_required") throw new Error("Choose why this payment no longer counts.");
       if (patch === "detail_required") throw new Error(f.reason === "refunded" ? "Enter the refund reference." : "Describe what was wrong.");
-      const { error } = await supabase.from("payment_receipts").update(explainOnly ? patch : { ...patch, voided_at: new Date().toISOString() }).eq("id", r.id);
-      if (error) throw new Error(explainOnly ? "Could not record the reason." : "Could not void this record.");
+      const change = async () => {
+        const { error } = await supabase.from("payment_receipts").update(explainOnly ? patch : { ...patch, voided_at: new Date().toISOString() }).eq("id", r.id);
+        if (error) throw new Error(explainOnly ? "Could not record the reason." : "Could not void this record.");
+      };
+      // Documents only move when this void has just locked the journey for a traveller on the payment rule.
+      await (explainOnly ? change() : access.watch("payment_voided", { tripId }, change));
     },
     onSuccess: () => {
       toast.success(explainOnly ? "Reason recorded" : "Payment record voided");
-      // Only moves documents when this void has just locked the journey for a traveller on the payment rule.
-      if (r && !explainOnly) void protectDocuments({ cause: "payment_voided", receiptId: r.id });
       onSaved();
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not void this record."),

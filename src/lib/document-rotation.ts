@@ -9,8 +9,13 @@ export const ROTATION_LIVE = false;
 /** While not live: only documents added to a test journey after this moment are moved. */
 export const ROTATION_PREVIEW_FROM = "2026-12-30T15:30:00Z";
 
-export type RotationCause = "revoked" | "account_off" | "unpublished" | "payment_voided" | "retry";
+export type RotationCause = "revoked" | "account_off" | "unpublished" | "payment_voided" | "traveller_removed" | "payment_rule" | "invoice_changed" | "client_removed" | "retry";
+export type WithdrawalCause = Exclude<RotationCause, "retry">;
 export type RotationResult = { moved: number; failed: number; held: number };
+/** One journey, or every journey a client is assigned to. */
+export type RotationScope = { tripId: string } | { clientId: string };
+/** The travellers who can view a journey at one moment; `viewers` is null when that journey could not be read. */
+export type ViewerSnapshot = { tripId: string; viewers: string[] | null };
 
 export function rotationCovers(trip: { is_test: boolean }, doc: { created_at: string }, live: boolean = ROTATION_LIVE): boolean {
   return live || (trip.is_test && Date.parse(doc.created_at) >= Date.parse(ROTATION_PREVIEW_FROM));
@@ -24,20 +29,20 @@ export function rotatedPath(oldPath: string, stamp: number, token: string): stri
   return `${oldPath.slice(0, cut)}/${stamp}-${token}-${name || "document"}`;
 }
 
-/**
- * Travellers on the payment rule who could view the journey before a payment record was voided and cannot afterwards.
- * `invoices` is the state after voiding; the voided amount is added back to its invoice for the comparison.
- */
-export function travellersLockedByVoid(input: {
-  invoices: (InvoiceLike & { id: string })[];
-  voidedInvoiceId: string;
-  voidedAmount: number;
+/** The travellers who can view a journey right now, by the same rule the access badge uses. Nobody can view a draft, archived or template journey. */
+export function journeyViewers(input: {
+  trip: { status: string; is_template: boolean } | null;
+  invoices: InvoiceLike[];
   travellers: { clientId: string; status: AccessStatus; enabled: boolean }[];
 }): string[] {
-  const before = input.invoices.map((i) => (i.id === input.voidedInvoiceId ? { ...i, amount_paid: Number(i.amount_paid) + input.voidedAmount } : i));
-  return input.travellers
-    .filter((t) => travellerAccess({ ...t, invoices: before }).canView && !travellerAccess({ ...t, invoices: input.invoices }).canView)
-    .map((t) => t.clientId);
+  if (!input.trip || input.trip.status !== "published" || input.trip.is_template) return [];
+  return input.travellers.filter((t) => travellerAccess({ ...t, invoices: input.invoices }).canView).map((t) => t.clientId);
+}
+
+/** The one rule for every kind of withdrawal: documents move when someone who could view the journey before a change cannot afterwards. */
+export function lostAccess(before: string[], now: string[]): string[] {
+  const still = new Set(now);
+  return before.filter((id) => !still.has(id));
 }
 
 /** What to tell the administrator after the access change itself has succeeded. */

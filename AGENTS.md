@@ -50,4 +50,4 @@ use the editor.
 - Android request callback verifies request_acknowledgements.token; web and Android share its claim/key. Why: once only.
 - Deletion guards keep reason (only completion erases it); login_removed_at sets only once the sign-in is gone, database-stamped, one-way. Why: trustworthy records.
 - Itinerary "Last notified" lives in admin-only public.trip_email_state; trips.itinerary_notified_at is only read (latestNotified()), never written or cleared without owner approval. Why: clients select * on trips.
-- Document addresses change only via rotateForRequest() (document-rotation.server.ts): note in document_address_changes first, then move; scope ROTATION_LIVE needs owner approval. Why: no file lost.
+- Admin actions that can withdraw journey access run in useAccessWatch().watch(); documents move only via rotateForRequest() (note first, then move); ROTATION_LIVE needs owner approval. Why: no file lost.

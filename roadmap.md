@@ -176,7 +176,9 @@
 - [x] Owner accepted, 30 Dec: a client keeps read-only sight of their own earlier requests after access is withdrawn; verified with fictional accounts (security/revoked-access-verification.md), no database change
 - [x] Document protection tested on fictional files, 30 Dec: file settings and re-saving do not help; moving a document to a new address after revocation does (security/document-access-protection-proposal.md)
 - [x] Document address rotation approved by the owner 30 Dec for four scenarios (revoke, account off, unpublish, voided payment that locks); built in Preview with an admin-only record, 51 fictional checks and on-screen checks passed (security/document-address-rotation-preview-results.md); limited to new documents on test journeys, not published
-- [ ] Owner: separate approval to cover genuine documents (switch ROTATION_LIVE) and to publish; decide on the uncovered cases (traveller removed, "Use payment rule" without deposit, invoice raised or added)
+- [x] Owner approved the three remaining scenarios 30 Dec (traveller removed, "Use payment rule" without deposit, invoice added): all access-withdrawing administrator actions now share one before/after check, also covering invoice cancel/restore/delete, client removal and completed account deletion; 84 fictional checks, 114 automated tests, void dialog and "Try again" notice checked on screen, independent review (1 high finding fixed), quick security scan clean (security/document-address-rotation-all-scenarios-results.md); Preview only
+- [ ] Deep security scan of the version with the shared check: started 31 Dec 00:15 UTC, read and report the result (confirm it covers this version)
+- [ ] Owner: separate approval to cover genuine documents (switch ROTATION_LIVE) and to publish
 - [x] Switched-off page for a disabled client built and verified in Preview, 30 Dec (website only, unpublished; database and Android unchanged)
 - Remaining steps for both tracks: client-emails/release-execution-checklist.md in Files
 - [ ] End of January 2027: compare Lovable's updated DPA with the saved signed copy

@@ -1,52 +1,61 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { rotatedPath, rotationCovers, travellersLockedByVoid, type RotationCause, type RotationResult } from "./document-rotation";
+import { journeyViewers, lostAccess, rotatedPath, rotationCovers, type RotationCause, type RotationResult, type RotationScope, type ViewerSnapshot } from "./document-rotation";
 
 type Db = SupabaseClient<Database>;
 const BUCKET = "trip-files";
 
-export type RotationRequest =
-  | { cause: "revoked"; tripId: string; clientId: string }
-  | { cause: "account_off"; clientId: string }
-  | { cause: "unpublished"; tripId: string }
-  | { cause: "retry"; tripId: string }
-  | { cause: "payment_voided"; receiptId: string };
+/** `before` is who could view each journey just before the change; null when that could not be read. */
+export type RotationRequest = { cause: RotationCause; scope: RotationScope; before: ViewerSnapshot[] | null };
 
-const open = (t: { status: string; is_template: boolean } | null | undefined) => !!t && t.status === "published" && !t.is_template;
+async function scopeTrips(db: Db, scope: RotationScope): Promise<string[] | null> {
+  if ("tripId" in scope) return [scope.tripId];
+  const { data, error } = await db.from("trip_clients").select("trip_id").eq("client_id", scope.clientId);
+  return error ? null : data.map((r) => r.trip_id);
+}
 
-/** The journeys whose documents should move, after checking in the database that access really was withdrawn. */
-export async function journeysToRotate(db: Db, r: RotationRequest): Promise<string[]> {
-  if (r.cause === "retry") return [r.tripId];
-  if (r.cause === "unpublished") {
-    const { data: t } = await db.from("trips").select("status, is_template").eq("id", r.tripId).maybeSingle();
-    return t && !open(t) ? [r.tripId] : [];
-  }
-  if (r.cause === "revoked") {
-    const { data: row } = await db.from("trip_clients").select("access_status, trips!inner(status, is_template)").eq("trip_id", r.tripId).eq("client_id", r.clientId).maybeSingle();
-    return row && row.access_status === "revoked" && open(row.trips) ? [r.tripId] : [];
-  }
-  if (r.cause === "account_off") {
-    const { data: c } = await db.from("clients").select("access_enabled").eq("id", r.clientId).maybeSingle();
-    if (!c || c.access_enabled) return [];
-    const { data: rows } = await db.from("trip_clients").select("trip_id, access_status, trips!inner(status, is_template)").eq("client_id", r.clientId);
-    return (rows ?? []).filter((x) => x.access_status !== "revoked" && open(x.trips)).map((x) => x.trip_id);
-  }
-  const { data: rec } = await db.from("payment_receipts").select("amount, voided_at, payment_id, payments!inner(trip_id)").eq("id", r.receiptId).maybeSingle();
-  if (!rec || !rec.voided_at) return [];
-  const tripId = rec.payments.trip_id;
+/** Who can view the journey right now, read from the database. Null when it could not be read. */
+export async function viewersNow(db: Db, tripId: string): Promise<string[] | null> {
   const [trip, invoices, travellers] = await Promise.all([
     db.from("trips").select("status, is_template").eq("id", tripId).maybeSingle(),
     db.from("payments").select("id, client_id, amount, amount_paid, cancelled_at").eq("trip_id", tripId),
     db.from("trip_clients").select("client_id, access_status, clients!inner(user_id, access_enabled)").eq("trip_id", tripId),
   ]);
-  if (!open(trip.data) || invoices.error || travellers.error) return [];
-  const locked = travellersLockedByVoid({
+  if (trip.error || invoices.error || travellers.error) return null;
+  return journeyViewers({
+    trip: trip.data,
     invoices: invoices.data,
-    voidedInvoiceId: rec.payment_id,
-    voidedAmount: Number(rec.amount),
     travellers: travellers.data.map((t) => ({ clientId: t.client_id, status: t.access_status, enabled: t.clients.access_enabled && !!t.clients.user_id })),
   });
-  return locked.length ? [tripId] : [];
+}
+
+/** Taken just before a change that can withdraw access. Null only when the journeys themselves could not be listed; a journey that could not be read is kept with `viewers: null`, so its documents still move. */
+export async function snapshotViewers(db: Db, scope: RotationScope): Promise<ViewerSnapshot[] | null> {
+  const trips = await scopeTrips(db, scope);
+  if (!trips) return null;
+  return Promise.all(trips.map(async (tripId) => ({ tripId, viewers: await viewersNow(db, tripId) })));
+}
+
+/**
+ * The journeys whose documents should move: those where someone who could view before the change cannot now,
+ * checked against the database. When the comparison is not possible the documents move to be safe.
+ * Null when the journeys themselves could not be found.
+ */
+export async function journeysToRotate(db: Db, r: RotationRequest): Promise<string[] | null> {
+  const scope = r.scope;
+  // Once a client is removed their journeys can no longer be listed, so without the earlier note the problem is reported instead.
+  if (!r.before && r.cause === "client_removed") return null;
+  if (r.cause === "retry" || !r.before) return scopeTrips(db, scope);
+  const mine = "tripId" in scope ? r.before.filter((b) => b.tripId === scope.tripId) : r.before;
+  const out = new Set<string>();
+  for (const b of mine) {
+    if (out.has(b.tripId)) continue;
+    if (b.viewers === null) { out.add(b.tripId); continue; }
+    if (!b.viewers.length) continue;
+    const now = await viewersNow(db, b.tripId);
+    if (now === null || lostAccess(b.viewers, now).length > 0) out.add(b.tripId);
+  }
+  return [...out];
 }
 
 /**
@@ -130,7 +139,9 @@ export async function rotateJourneyDocuments(db: Db, tripId: string, cause: Rota
 
 export async function rotateForRequest(db: Db, r: RotationRequest): Promise<RotationResult> {
   const total: RotationResult = { moved: 0, failed: 0, held: 0 };
-  for (const tripId of await journeysToRotate(db, r)) {
+  const trips = await journeysToRotate(db, r);
+  if (!trips) return { ...total, failed: 1 };
+  for (const tripId of trips) {
     const one = await rotateJourneyDocuments(db, tripId, r.cause);
     total.moved += one.moved; total.failed += one.failed; total.held += one.held;
   }
