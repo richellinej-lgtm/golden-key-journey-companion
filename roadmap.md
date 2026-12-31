@@ -177,8 +177,13 @@
 - [x] Document protection tested on fictional files, 30 Dec: file settings and re-saving do not help; moving a document to a new address after revocation does (security/document-access-protection-proposal.md)
 - [x] Document address rotation approved by the owner 30 Dec for four scenarios (revoke, account off, unpublish, voided payment that locks); built in Preview with an admin-only record, 51 fictional checks and on-screen checks passed (security/document-address-rotation-preview-results.md); limited to new documents on test journeys, not published
 - [x] Owner approved the three remaining scenarios 30 Dec (traveller removed, "Use payment rule" without deposit, invoice added): all access-withdrawing administrator actions now share one before/after check, also covering invoice cancel/restore/delete, client removal and completed account deletion; 84 fictional checks, 114 automated tests, void dialog and "Try again" notice checked on screen, independent review (1 high finding fixed), quick security scan clean (security/document-address-rotation-all-scenarios-results.md); Preview only
-- [ ] Deep security scan of the version with the shared check (561f466): the scan of 31 Dec 00:17 UTC covered the version just before it (no critical, five known warnings, nothing new); a repeat was refused minutes later, so it is still needed, from the Security view or on request
+- [x] Deep security scan of the version with the shared check (d25b517), 31 Dec 01:01 UTC: no critical finding, six warnings on the five topics already decided
 - [ ] Owner: separate approval to cover genuine documents (switch ROTATION_LIVE) and to publish
 - [x] Switched-off page for a disabled client built and verified in Preview, 30 Dec (website only, unpublished; database and Android unchanged)
 - Remaining steps for both tracks: client-emails/release-execution-checklist.md in Files
 - [ ] End of January 2027: compare Lovable's updated DPA with the saved signed copy
+- [x] Remaining screen tests (31 Dec): invoice cancel/restore/delete, client removal, account deletion clicked through in Preview with fictional records, 9 checks passed; records identical afterwards (results in Files: document-rotation-final-checks-results.md)
+- [x] Private photos tested (31 Dec): same kept-copy exposure as documents had, links valid 5 minutes; nothing built
+- [ ] User: decide on photos (accept / extend address change to photos / shorter links)
+- [ ] User: Android 1.4.0 device test per android-1.4.0-document-rotation-device-test.md
+- [ ] User: approve the final results; separate approval to cover genuine documents (ROTATION_LIVE) and to publish
