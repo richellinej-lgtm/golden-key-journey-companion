@@ -189,3 +189,4 @@
 - [ ] Deep security scan of the version with the photo protection (not run; owner to decide)
 - [ ] User: Android 1.4.0 device test per android-1.4.0-document-and-photo-rotation-device-test_v2.md (documents and photos)
 - [ ] User: approve the final results; separate approval to cover genuine documents (ROTATION_LIVE), genuine photos (PHOTO_ROTATION_LIVE) and to publish
+- [x] Deep scan of the version with photo protection (478617e), 31 Dec 01:49 UTC, reviewed read-only: no critical, six warnings on the same five decided topics, none new and none about the document or photo protection. Legacy Last notified column holds values only on two archived test journeys (no client can see them); removal still waits for owner approval (step D)
