@@ -194,4 +194,4 @@
 - [x] Android 1.4.0 device test done by the owner on a Samsung Galaxy S26 Ultra (31 Dec, about 02:34-02:42 UTC): 6 of 6 passed, document and photo opened without reopening the journey; app version on the Account screen not reported
 - [x] Test journey restored from the record (31 Dec 02:45 UTC): archived, both accounts off, traveller 1 back to payment rule, traveller 2 removed, the two sample files removed; address-change and Email activity entries of the test kept; all other records, payments, files and email settings identical (security/final-verification-report.md)
 - [x] Final release approval checklist saved (security/final-release-approval-checklist.md); nothing approved, switched on or published
-- [ ] Owner: decide on the empty draft "New journey" created in the portal at 02:34 UTC on 31 Dec (not created by the test preparation; left untouched)
+- [x] Empty draft "New journey" (created in the portal 02:34 UTC, 31 Dec) removed on the owner's instruction after confirming it was empty; 25 journeys as before, other records identical
