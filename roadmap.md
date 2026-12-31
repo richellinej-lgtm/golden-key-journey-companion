@@ -202,3 +202,4 @@
 - [ ] Android approvals, each separate: internal test build, production AAB, Play internal testing upload, submission
 - [x] Play Console: organisation account under Golden Key Concierge LLC chosen by the owner (D-U-N-S pending; no personal account); Google Play listing draft saved in Files (android-1.4.1/google-play-listing-draft.md), nothing entered or submitted
 - [ ] Owner: D-U-N-S number and organisation account registration; feature graphic and fictional-only screenshots; review of the listing draft
+- [x] Android 1.4.1 dependency and repository check (31 Dec 2026): dependency and build files identical to 1.4.0, locked install and Expo checks pass, standard repositories only; no change recommended; owner reports highest visible code 5 (final verification before the build)
