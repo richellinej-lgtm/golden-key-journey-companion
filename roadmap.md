@@ -198,5 +198,7 @@
 - [x] Final release approval checklist saved (security/final-release-approval-checklist.md); nothing approved, switched on or published
 - [x] Empty draft "New journey" (created in the portal 02:34 UTC, 31 Dec) removed on the owner's instruction after confirming it was empty; 25 journeys as before, other records identical
 - [x] Android 1.4.1 production release preparation reviewed 31 Dec 2026 (Files: android-1.4.1/android-1.4.1-production-release-preparation.md): package still fits the branch, 14 tests pass on a copy; Expo incident of 27 Dec recorded as resolved; nothing built, applied or submitted
-- [ ] Owner, before any Android build: highest code in the Expo build list; backend values in Expo's production group; signing key fingerprint; freeze branch; apply the five files; Play Console account type
+- [ ] Owner, before any Android build: highest code in the Expo build list; backend values in Expo's production group; signing key fingerprint; freeze branch; apply the five files
 - [ ] Android approvals, each separate: internal test build, production AAB, Play internal testing upload, submission
+- [x] Play Console: organisation account under Golden Key Concierge LLC chosen by the owner (D-U-N-S pending; no personal account); Google Play listing draft saved in Files (android-1.4.1/google-play-listing-draft.md), nothing entered or submitted
+- [ ] Owner: D-U-N-S number and organisation account registration; feature graphic and fictional-only screenshots; review of the listing draft
