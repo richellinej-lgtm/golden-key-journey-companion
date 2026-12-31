@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { journeyViewers, lostAccess, rotatedPath, rotationCovers, type RotationCause, type RotationResult, type RotationScope, type ViewerSnapshot } from "./document-rotation";
+import { emptyResult, journeyViewers, lostAccess, photoRotationCovers, rotatedPath, rotationCovers, type RotationCause, type RotationResult, type RotationScope, type ViewerSnapshot } from "./document-rotation";
+import { PRIVATE_PREFIX, photoPath } from "./trip-photos";
 
 type Db = SupabaseClient<Database>;
 const BUCKET = "trip-files";
@@ -58,23 +59,85 @@ export async function journeysToRotate(db: Db, r: RotationRequest): Promise<stri
   return [...out];
 }
 
+type Target = { kind: "document" | "photo"; path: string; documentId: string | null; covered: boolean; shownIn: string[] };
+
+/** The journey's uploaded photos (reservation photos and the cover) with every journey that shows each one. Null when they could not be read. */
+async function photoTargets(db: Db, tripId: string, cover: string | null): Promise<Target[] | null> {
+  const items = await db.from("itinerary_items").select("image_url").eq("trip_id", tripId).like("image_url", `${PRIVATE_PREFIX}%`);
+  if (items.error) return null;
+  const values = [...new Set([...items.data.map((r) => r.image_url), cover].filter((v): v is string => photoPath(v) !== null))];
+  if (!values.length) return [];
+  // A copied journey shares its photos with the original, so every journey showing a photo is found before it moves.
+  const [inItems, asCover] = await Promise.all([
+    db.from("itinerary_items").select("image_url, trip_id").in("image_url", values),
+    db.from("trips").select("id, cover_image_url").in("cover_image_url", values),
+  ]);
+  if (inItems.error || asCover.error) return null;
+  const shown = new Map<string, Set<string>>(values.map((v) => [v, new Set<string>()]));
+  for (const r of inItems.data) if (r.image_url) shown.get(r.image_url)?.add(r.trip_id);
+  for (const r of asCover.data) if (r.cover_image_url) shown.get(r.cover_image_url)?.add(r.id);
+  const folderOf = (v: string) => (photoPath(v) ?? "").split("/")[0] ?? "";
+  const ids = [...new Set(values.flatMap((v) => [folderOf(v), ...(shown.get(v) ?? [])]))];
+  const journeys = await db.from("trips").select("id, is_test").in("id", ids);
+  if (journeys.error) return null;
+  const test = new Map(journeys.data.map((t) => [t.id, t.is_test]));
+  return values.map((v) => {
+    const shownIn = [...(shown.get(v) ?? [])];
+    return { kind: "photo" as const, path: photoPath(v) ?? "", documentId: null, shownIn, covered: photoRotationCovers([folderOf(v), ...shownIn].map((id) => test.get(id))) };
+  });
+}
+
 /**
- * Gives every covered document of a journey a new address. The file is moved first and its entry pointed to the new
- * address second; when the second step fails the file is moved back, so a document is never left without its file.
- * Every attempt is written to document_address_changes. Never throws.
+ * Gives every covered document and uploaded photo of a journey a new address. The file is moved first and everything
+ * that lists it is pointed to the new address second; when the second step fails the file is moved back, so nothing is
+ * ever left without its file. Every attempt is written to document_address_changes. Never throws.
+ * `fresh` holds the addresses already given during this request, so a photo shared by two journeys moves once.
  */
-export async function rotateJourneyDocuments(db: Db, tripId: string, cause: RotationCause): Promise<RotationResult> {
-  const out: RotationResult = { moved: 0, failed: 0, held: 0 };
-  const [trip, docs, pending] = await Promise.all([
-    db.from("trips").select("is_test").eq("id", tripId).maybeSingle(),
+export async function rotateJourneyFiles(db: Db, tripId: string, cause: RotationCause, fresh: Set<string> = new Set()): Promise<RotationResult> {
+  const out = emptyResult();
+  const [trip, docs] = await Promise.all([
+    db.from("trips").select("is_test, cover_image_url").eq("id", tripId).maybeSingle(),
     db.from("trip_documents").select("id, storage_path, created_at").eq("trip_id", tripId),
-    db.from("document_address_changes").select("document_id, old_path, new_path, outcome").eq("trip_id", tripId).order("changed_at", { ascending: false }),
   ]);
   if (trip.error || docs.error || !trip.data) { out.failed = 1; return out; }
-  const note = async (documentId: string | null, oldPath: string, newPath: string, outcome: "moved" | "failed" | "needs_attention", why: RotationCause = cause) => {
-    const { error } = await db.from("document_address_changes").insert({ trip_id: tripId, document_id: documentId, old_path: oldPath, new_path: newPath, cause: why, outcome });
-    if (error) console.error("document address change not recorded", error.message);
+  const journey = trip.data;
+  const photos = await photoTargets(db, tripId, journey.cover_image_url);
+  if (!photos) out.photosFailed = 1;
+  const targets: Target[] = [
+    ...docs.data.map((d) => ({ kind: "document" as const, path: d.storage_path, documentId: d.id, covered: rotationCovers(journey, d), shownIn: [tripId] })),
+    ...(photos ?? []),
+  ];
+  const count = (t: Target, what: "moved" | "failed" | "held") => {
+    if (t.kind === "document") out[what]++;
+    else if (what === "moved") out.photosMoved++;
+    else if (what === "failed") out.photosFailed++;
+    else out.photosHeld++;
+  };
+
+  // Earlier attempts: for documents by journey, for photos by address, because a shared photo may have been moved from another journey.
+  const photoPaths = (photos ?? []).map((t) => t.path);
+  const [byTrip, byPath] = await Promise.all([
+    db.from("document_address_changes").select("old_path, new_path").eq("trip_id", tripId).order("changed_at", { ascending: false }),
+    photoPaths.length
+      ? db.from("document_address_changes").select("old_path, new_path").in("old_path", photoPaths).order("changed_at", { ascending: false })
+      : Promise.resolve({ data: [] as { old_path: string; new_path: string }[], error: null }),
+  ]);
+  const earlierKnown = !byTrip.error && !byPath.error;
+  const earlier = [...(byTrip.data ?? []), ...(byPath.data ?? [])];
+
+  const note = async (t: Target, newPath: string, outcome: "moved" | "failed" | "needs_attention", why: RotationCause = cause) => {
+    const { error } = await db.from("document_address_changes").insert({ trip_id: tripId, document_id: t.documentId, kind: t.kind, old_path: t.path, new_path: newPath, cause: why, outcome });
+    if (error) console.error("address change not recorded", error.message);
     return !error;
+  };
+  /** Points everything that lists the file to its new address; false when nothing was changed. */
+  const relink = async (t: Target, to: string): Promise<boolean> => {
+    if (t.kind === "document") {
+      const r = await db.from("trip_documents").update({ storage_path: to }).eq("storage_path", t.path).select("id");
+      return !r.error && r.data.length > 0;
+    }
+    const r = await db.rpc("repoint_trip_photo", { _old: PRIVATE_PREFIX + t.path, _new: PRIVATE_PREFIX + to });
+    return !r.error && (r.data ?? 0) > 0;
   };
   // Which files a folder holds; null when the folder could not be read.
   const folders = new Map<string, Set<string> | null>();
@@ -88,62 +151,74 @@ export async function rotateJourneyDocuments(db: Db, tripId: string, cause: Rota
     const names = folders.get(dir);
     return names ? names.has(path.slice(cut + 1)) : null;
   };
+  const refresh = new Set<string>();
+  // What to do with each file is settled before anything moves: a file that an earlier, interrupted attempt left at its
+  // new address is linked up instead of being moved again, and those link-ups go first.
+  const plan: { t: Target; found: string | null }[] = [];
   const done = new Set<string>();
-  for (const doc of docs.data) {
-    if (done.has(doc.storage_path)) continue;
-    done.add(doc.storage_path);
-    if (!rotationCovers(trip.data, doc)) { out.held++; continue; }
-    if (pending.error) { out.failed++; continue; }
-
-    // A file that an earlier, interrupted attempt left at its new address is linked up instead of being moved again.
-    const earlier = [...new Set(pending.data.filter((p) => p.old_path === doc.storage_path && p.new_path !== doc.storage_path).map((p) => p.new_path))];
+  for (const t of targets) {
+    if (done.has(t.path) || fresh.has(t.path)) continue;
+    done.add(t.path);
+    if (!t.covered) { count(t, "held"); continue; }
+    if (!earlierKnown) { count(t, "failed"); continue; }
+    const candidates = [...new Set(earlier.filter((p) => p.old_path === t.path && p.new_path !== t.path).map((p) => p.new_path))];
     let found: string | null = null;
     let unsure = false;
-    for (const candidate of earlier) {
+    for (const candidate of candidates) {
       const there = await holds(candidate);
       if (there === null) { unsure = true; break; }
       if (there) { found = candidate; break; }
     }
-    if (unsure) { out.failed++; continue; }
+    if (unsure) { count(t, "failed"); continue; }
+    plan.push({ t, found });
+  }
+  plan.sort((a, b) => Number(!!b.found) - Number(!!a.found));
+  for (const { t, found } of plan) {
     if (found) {
-      const fixed = await db.from("trip_documents").update({ storage_path: found }).eq("storage_path", doc.storage_path).select("id");
-      const ok = !fixed.error && fixed.data.length > 0;
-      await note(doc.id, doc.storage_path, found, ok ? "moved" : "needs_attention", "retry");
-      if (ok) out.moved++; else out.failed++;
+      const ok = await relink(t, found);
+      await note(t, found, ok ? "moved" : "needs_attention", "retry");
+      count(t, ok ? "moved" : "failed");
+      if (ok) {
+        t.shownIn.forEach((id) => refresh.add(id));
+        // When the journey also lists that address itself, it still gets a new one below.
+        if (!plan.some((x) => x.t.path === found)) fresh.add(found);
+      }
       continue;
     }
 
-    const target = rotatedPath(doc.storage_path, Date.now(), crypto.randomUUID().slice(0, 8));
-    if (!target) { out.failed++; await note(doc.id, doc.storage_path, doc.storage_path, "failed"); continue; }
+    const target = rotatedPath(t.path, Date.now(), crypto.randomUUID().slice(0, 8));
+    if (!target) { count(t, "failed"); await note(t, t.path, "failed"); continue; }
     // The intended address is written down before the file moves, so an interrupted attempt can always be finished.
-    if (!(await note(doc.id, doc.storage_path, target, "needs_attention"))) { out.failed++; continue; }
-    const moved = await db.storage.from(BUCKET).move(doc.storage_path, target);
-    if (moved.error) { out.failed++; await note(doc.id, doc.storage_path, target, "failed"); continue; }
-    const linked = await db.from("trip_documents").update({ storage_path: target }).eq("storage_path", doc.storage_path).select("id");
-    if (linked.error || linked.data.length === 0) {
-      const back = await db.storage.from(BUCKET).move(target, doc.storage_path);
-      out.failed++;
-      if (!back.error) await note(doc.id, doc.storage_path, target, "failed");
+    if (!(await note(t, target, "needs_attention"))) { count(t, "failed"); continue; }
+    const moved = await db.storage.from(BUCKET).move(t.path, target);
+    if (moved.error) { count(t, "failed"); await note(t, target, "failed"); continue; }
+    if (!(await relink(t, target))) {
+      const back = await db.storage.from(BUCKET).move(target, t.path);
+      count(t, "failed");
+      if (!back.error) await note(t, target, "failed");
       continue;
     }
-    out.moved++;
-    await note(doc.id, doc.storage_path, target, "moved");
+    count(t, "moved");
+    fresh.add(target);
+    t.shownIn.forEach((id) => refresh.add(id));
+    await note(t, target, "moved");
   }
-  if (out.moved > 0) {
-    // Refreshes the document list of travellers who have the journey open.
-    const { error } = await db.from("trip_clients").update({ synced_at: new Date().toISOString() }).eq("trip_id", tripId);
-    if (error) console.error("travellers not refreshed after a document move", error.message);
+  if (refresh.size > 0) {
+    // Refreshes the documents and photos of travellers who have one of these journeys open.
+    const { error } = await db.from("trip_clients").update({ synced_at: new Date().toISOString() }).in("trip_id", [...refresh]);
+    if (error) console.error("travellers not refreshed after an address change", error.message);
   }
   return out;
 }
 
 export async function rotateForRequest(db: Db, r: RotationRequest): Promise<RotationResult> {
-  const total: RotationResult = { moved: 0, failed: 0, held: 0 };
+  const total = emptyResult();
   const trips = await journeysToRotate(db, r);
   if (!trips) return { ...total, failed: 1 };
+  const fresh = new Set<string>();
   for (const tripId of trips) {
-    const one = await rotateJourneyDocuments(db, tripId, r.cause);
-    total.moved += one.moved; total.failed += one.failed; total.held += one.held;
+    const one = await rotateJourneyFiles(db, tripId, r.cause, fresh);
+    for (const k of Object.keys(total) as (keyof RotationResult)[]) total[k] += one[k];
   }
   return total;
 }

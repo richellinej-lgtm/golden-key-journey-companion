@@ -6,7 +6,7 @@ import { rotateDocumentAddresses, snapshotJourneyViewers } from "@/lib/document-
 
 /**
  * The one route for every administrator action that can take a journey away from a traveller.
- * `watch` notes who can view beforehand, makes the change, and afterwards gives the journey's documents new
+ * `watch` notes who can view beforehand, makes the change, and afterwards gives the journey's documents and uploaded photos new
  * addresses when someone lost access. A problem with the documents is only reported; it never undoes the change.
  */
 export function useAccessWatch() {
@@ -18,10 +18,13 @@ export function useAccessWatch() {
       const r = await rotate({ data: { cause, scope, before } });
       const m = rotationMessage(r);
       if (m) toast[m.tone](m.text);
-      else if (cause === "retry") toast.message("No document needed a new address.");
-      if (r.moved || r.failed) await Promise.all([qc.invalidateQueries({ queryKey: ["trip"] }), qc.invalidateQueries({ queryKey: ["admin", "doc-moves"] })]);
+      else if (cause === "retry") toast.message("No document or photo needed a new address.");
+      if (r.moved || r.failed || r.photosMoved || r.photosFailed) {
+        // A moved photo changes the journeys that show it, so open lists and editors reload with the new address.
+        await Promise.all([qc.invalidateQueries({ queryKey: ["trip"] }), qc.invalidateQueries({ queryKey: ["trips"] }), qc.invalidateQueries({ queryKey: ["admin", "doc-moves"] })]);
+      }
     } catch {
-      toast.error(cause === "retry" ? "The documents could not be given new addresses. Please try again." : "The change was saved, but the documents could not be given new addresses.");
+      toast.error(cause === "retry" ? "The documents and photos could not be given new addresses. Please try again." : "The change was saved, but the documents and photos could not be given new addresses.");
     }
   };
   return {

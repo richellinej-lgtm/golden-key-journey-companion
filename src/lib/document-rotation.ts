@@ -11,7 +11,9 @@ export const ROTATION_PREVIEW_FROM = "2026-12-30T15:30:00Z";
 
 export type RotationCause = "revoked" | "account_off" | "unpublished" | "payment_voided" | "traveller_removed" | "payment_rule" | "invoice_changed" | "client_removed" | "retry";
 export type WithdrawalCause = Exclude<RotationCause, "retry">;
-export type RotationResult = { moved: number; failed: number; held: number };
+/** Counts of documents (moved, failed, held) and of uploaded photos; "held" means not covered yet. */
+export type RotationResult = { moved: number; failed: number; held: number; photosMoved: number; photosFailed: number; photosHeld: number };
+export const emptyResult = (): RotationResult => ({ moved: 0, failed: 0, held: 0, photosMoved: 0, photosFailed: 0, photosHeld: 0 });
 /** One journey, or every journey a client is assigned to. */
 export type RotationScope = { tripId: string } | { clientId: string };
 /** The travellers who can view a journey at one moment; `viewers` is null when that journey could not be read. */
@@ -19,6 +21,15 @@ export type ViewerSnapshot = { tripId: string; viewers: string[] | null };
 
 export function rotationCovers(trip: { is_test: boolean }, doc: { created_at: string }, live: boolean = ROTATION_LIVE): boolean {
   return live || (trip.is_test && Date.parse(doc.created_at) >= Date.parse(ROTATION_PREVIEW_FROM));
+}
+
+/**
+ * Uploaded photos use the same protection. Until the owner approves it for genuine journeys, a photo moves only
+ * when its own folder's journey and every journey showing it are fictional test journeys.
+ */
+export const PHOTO_ROTATION_LIVE = false;
+export function photoRotationCovers(journeys: (boolean | undefined)[], live: boolean = PHOTO_ROTATION_LIVE): boolean {
+  return live || (journeys.length > 0 && journeys.every((isTest) => isTest === true));
 }
 
 /** New address in the same folder, keeping the original file name. Null when the address has no folder. */
@@ -45,11 +56,17 @@ export function lostAccess(before: string[], now: string[]): string[] {
   return before.filter((id) => !still.has(id));
 }
 
+/** "1 document and 2 photos"; empty when both are zero. */
+export function fileCount(documents: number, photos: number): string {
+  return [documents ? `${documents} document${documents === 1 ? "" : "s"}` : "", photos ? `${photos} photo${photos === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ");
+}
+
 /** What to tell the administrator after the access change itself has succeeded. */
 export function rotationMessage(r: RotationResult): { tone: "success" | "error"; text: string } | null {
-  if (r.failed > 0) {
-    return { tone: "error", text: `Access was withdrawn, but ${r.failed} document${r.failed === 1 ? "" : "s"} could not be given a new address. Nothing was lost; use "Try again" under Documents on the journey.` };
+  if (r.failed + r.photosFailed > 0) {
+    return { tone: "error", text: `Access was withdrawn, but ${fileCount(r.failed, r.photosFailed)} could not be given a new address. Nothing was lost; use "Try again" under Documents on the journey.` };
   }
-  if (r.moved > 0) return { tone: "success", text: `${r.moved} document${r.moved === 1 ? " was" : "s were"} given a new address.` };
+  const moved = r.moved + r.photosMoved;
+  if (moved > 0) return { tone: "success", text: `${fileCount(r.moved, r.photosMoved)} ${moved === 1 ? "was" : "were"} given a new address.` };
   return null;
 }

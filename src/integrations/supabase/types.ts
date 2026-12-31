@@ -181,6 +181,7 @@ export type Database = {
           changed_by: string
           document_id: string | null
           id: string
+          kind: string
           new_path: string
           old_path: string
           outcome: string
@@ -193,6 +194,7 @@ export type Database = {
           changed_by?: string
           document_id?: string | null
           id?: string
+          kind?: string
           new_path: string
           old_path: string
           outcome: string
@@ -204,6 +206,7 @@ export type Database = {
           changed_by?: string
           document_id?: string | null
           id?: string
+          kind?: string
           new_path?: string
           old_path?: string
           outcome?: string
@@ -856,6 +859,10 @@ export type Database = {
           title: string
           trip_id: string
         }[]
+      }
+      repoint_trip_photo: {
+        Args: { _new: string; _old: string }
+        Returns: number
       }
       signin_proves_email: {
         Args: { _app_meta: Json; _user_id: string }

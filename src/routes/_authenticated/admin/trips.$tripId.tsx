@@ -8,7 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { tripDetailQuery, openDocument } from "@/lib/trip-queries";
 import { duplicateTrip, removeTripDocument, removeUnusedPhotos, uploadTripFile } from "@/lib/admin-actions";
 import { meQuery } from "@/lib/session";
-import type { RotationCause } from "@/lib/document-rotation";
+import { fileCount, type RotationCause } from "@/lib/document-rotation";
+import { photoPath } from "@/lib/trip-photos";
 import { useAccessWatch } from "@/hooks/use-access-watch";
 import { travellerAccess, type AccessStatus } from "@/lib/access";
 import { EMAIL_LIVE, businessDay, businessToday, outcomeMessage, type EmailResult } from "@/lib/client-emails";
@@ -110,7 +111,7 @@ const docMovesQuery = (tripId: string) =>
   queryOptions({
     queryKey: ["admin", "doc-moves", tripId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("document_address_changes").select("id, document_id, cause, outcome, changed_at").eq("trip_id", tripId).order("changed_at", { ascending: false }).limit(30);
+      const { data, error } = await supabase.from("document_address_changes").select("id, document_id, kind, old_path, cause, outcome, changed_at").eq("trip_id", tripId).order("changed_at", { ascending: false }).limit(30);
       if (error) throw error;
       return data;
     },
@@ -148,7 +149,7 @@ function Editor() {
       <Details trip={trip} />
       {!trip.is_template && <Assign tripId={tripId} payments={data.payments} published={trip.status === "published"} />}
       <Items tripId={tripId} items={data.items} canNotify={!trip.is_template} />
-      {!trip.is_template && <Documents tripId={tripId} docs={data.docs} />}
+      {!trip.is_template && <Documents tripId={tripId} docs={data.docs} photos={[trip.cover_image_url, ...data.items.map((i) => i.image_url)]} />}
       {!trip.is_template && <Payments tripId={tripId} payments={data.payments} />}
     </div>
   );
@@ -173,6 +174,13 @@ function Details({ trip }: { trip: Trip }) {
   const access = useAccessWatch();
   const [f, setF] = useState(trip);
   const set = <K extends keyof Trip>(k: K, v: Trip[K]) => setF((p) => ({ ...p, [k]: v }));
+  // When the cover is given a new address after access was withdrawn, a form that still shows the old one follows it,
+  // so a later save cannot put the old address back.
+  const [knownCover, setKnownCover] = useState(trip.cover_image_url);
+  if (trip.cover_image_url !== knownCover) {
+    setKnownCover(trip.cover_image_url);
+    if (f.cover_image_url === knownCover) set("cover_image_url", trip.cover_image_url);
+  }
   const save = useMutation({
     mutationFn: async (patch?: Partial<Trip>) => {
       const v = { ...f, ...patch };
@@ -333,16 +341,19 @@ function Items({ tripId, items, canNotify }: { tripId: string; items: Item[]; ca
   const sorted = [...items].sort((a, b) => (a.day_date ?? "9").localeCompare(b.day_date ?? "9") || (a.start_time ?? "").localeCompare(b.start_time ?? ""));
   const save = useMutation({
     mutationFn: async (it: Partial<Item>) => {
+      // A photo left untouched in the window keeps the reservation's current address, which may have changed since the window opened.
+      const current = items.find((x) => x.id === it.id);
+      const photo = current && it.image_url === edit?.image_url ? current.image_url : it.image_url;
       const row = {
         trip_id: tripId, category: it.category ?? "other", title: it.title ?? "", day_date: it.day_date || null, start_time: it.start_time || null,
         end_time: it.end_time || null, description: it.description ?? null, location: it.location ?? null, meeting_point: it.meeting_point ?? null,
-        provider: it.provider ?? null, confirmation_code: it.confirmation_code ?? null, instructions: it.instructions ?? null, image_url: it.image_url ?? null,
+        provider: it.provider ?? null, confirmation_code: it.confirmation_code ?? null, instructions: it.instructions ?? null, image_url: photo ?? null,
         sort_order: it.sort_order ?? 0,
       };
       const { error } = it.id ? await supabase.from("itinerary_items").update(row).eq("id", it.id) : await supabase.from("itinerary_items").insert(row);
       if (error) throw error;
       // A replaced photo is deleted once nothing uses it any more.
-      const before = items.find((x) => x.id === it.id)?.image_url;
+      const before = current?.image_url;
       if (before && before !== row.image_url) await removeUnusedPhotos([before]);
     },
     onSuccess: () => { toast.success("Reservation saved"); setEdit(null); void refresh(); },
@@ -484,14 +495,19 @@ function ItemDialog({ tripId, item, onClose, onSave, saving }: { tripId: string;
   );
 }
 
-function Documents({ tripId, docs }: { tripId: string; docs: { id: string; title: string; kind: string; storage_path: string }[] }) {
+function Documents({ tripId, docs, photos }: { tripId: string; docs: { id: string; title: string; kind: string; storage_path: string }[]; photos: (string | null)[] }) {
   const refresh = useRefresh(tripId);
   const access = useAccessWatch();
   const { data: allMoves = [] } = useQuery(docMovesQuery(tripId));
   // The address is written down before each move; that note is shown only while it is the latest entry for its document.
-  const moves = allMoves.filter((m, i) => m.outcome !== "needs_attention" || allMoves.findIndex((x) => x.document_id === m.document_id) === i);
-  // A document whose latest address change did not go through still has its file; "Try again" repeats the change.
-  const unfinished = docs.filter((d) => { const last = moves.find((m) => m.document_id === d.id); return !!last && last.outcome !== "moved"; }).length;
+  // A photo has no entry of its own, so its changes are told apart by the address they started from.
+  const fileOf = (m: { kind: string; document_id: string | null; old_path: string }) => (m.kind === "photo" ? `photo:${m.old_path}` : `document:${m.document_id}`);
+  const moves = allMoves.filter((m, i) => m.outcome !== "needs_attention" || allMoves.findIndex((x) => fileOf(x) === fileOf(m)) === i);
+  // A document or photo whose latest address change did not go through still has its file; "Try again" repeats the change.
+  const stuck = (key: string) => { const last = moves.find((m) => fileOf(m) === key); return !!last && last.outcome !== "moved"; };
+  const unfinishedDocs = docs.filter((d) => stuck(`document:${d.id}`)).length;
+  const unfinishedPhotos = [...new Set(photos.map(photoPath).filter((x): x is string => x !== null))].filter((x) => stuck(`photo:${x}`)).length;
+  const unfinished = unfinishedDocs + unfinishedPhotos;
   const [retrying, setRetrying] = useState(false);
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState("confirmation");
@@ -537,7 +553,7 @@ function Documents({ tripId, docs }: { tripId: string; docs: { id: string; title
       </ul>
       {unfinished > 0 && (
         <div role="alert" className="mt-4 grid gap-3 rounded-sm border border-destructive p-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-          <p>{unfinished === 1 ? "One document" : `${unfinished} documents`} could not be given a new address after access was withdrawn. The {unfinished === 1 ? "file is" : "files are"} intact.</p>
+          <p>{unfinishedPhotos === 0 ? (unfinished === 1 ? "One document" : `${unfinished} documents`) : unfinished === 1 ? "One photo" : fileCount(unfinishedDocs, unfinishedPhotos)} could not be given a new address after access was withdrawn. The {unfinished === 1 ? "file is" : "files are"} intact.</p>
           <Button size="sm" variant="outline" disabled={retrying} onClick={() => { setRetrying(true); void access.retry(tripId).finally(() => setRetrying(false)); }}>{retrying ? "Trying…" : "Try again"}</Button>
         </div>
       )}
@@ -547,7 +563,7 @@ function Documents({ tripId, docs }: { tripId: string; docs: { id: string; title
           <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
             {moves.map((m) => (
               <li key={m.id}>
-                {businessMoment(m.changed_at)} · {docs.find((d) => d.id === m.document_id)?.title ?? "Removed document"} · {MOVE_CAUSE[m.cause as keyof typeof MOVE_CAUSE] ?? m.cause} · {m.outcome === "moved" ? "new address" : m.outcome === "failed" ? "not changed" : "needs another try"}
+                {businessMoment(m.changed_at)} · {m.kind === "photo" ? "Photo" : docs.find((d) => d.id === m.document_id)?.title ?? "Removed document"} · {MOVE_CAUSE[m.cause as keyof typeof MOVE_CAUSE] ?? m.cause} · {m.outcome === "moved" ? "new address" : m.outcome === "failed" ? "not changed" : "needs another try"}
               </li>
             ))}
           </ul>

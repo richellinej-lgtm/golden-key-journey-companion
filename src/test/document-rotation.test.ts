@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROTATION_LIVE, ROTATION_PREVIEW_FROM, rotatedPath, rotationCovers, journeyViewers, lostAccess, rotationMessage } from "@/lib/document-rotation";
+import { ROTATION_LIVE, ROTATION_PREVIEW_FROM, PHOTO_ROTATION_LIVE, emptyResult, photoRotationCovers, rotatedPath, rotationCovers, journeyViewers, lostAccess, rotationMessage } from "@/lib/document-rotation";
 
 const A = "client-a";
 const B = "client-b";
@@ -66,8 +66,28 @@ describe("document address rotation", () => {
     expect(lost({ trip: open, invoices, travellers: [granted(A)] }, { trip: open, invoices, travellers: [granted(A)] })).toEqual([]);
   });
   it("reports a failed move as an error and stays quiet when nothing moved", () => {
-    expect(rotationMessage({ moved: 2, failed: 1, held: 0 })?.tone).toBe("error");
-    expect(rotationMessage({ moved: 1, failed: 0, held: 0 })?.tone).toBe("success");
-    expect(rotationMessage({ moved: 0, failed: 0, held: 3 })).toBeNull();
+    expect(rotationMessage({ ...emptyResult(), moved: 2, failed: 1 })?.tone).toBe("error");
+    expect(rotationMessage({ ...emptyResult(), moved: 1 })?.tone).toBe("success");
+    expect(rotationMessage({ ...emptyResult(), held: 3 })).toBeNull();
+  });
+  it("is not switched on for genuine photos, and covers a photo only when every journey showing it is a test journey", () => {
+    expect(PHOTO_ROTATION_LIVE).toBe(false);
+    expect(photoRotationCovers([true, true], false)).toBe(true);
+    expect(photoRotationCovers([true, false], false)).toBe(false);
+    // A journey that could not be found is not known to be fictional.
+    expect(photoRotationCovers([true, undefined], false)).toBe(false);
+    expect(photoRotationCovers([], false)).toBe(false);
+    expect(photoRotationCovers([false], true)).toBe(true);
+  });
+  it("keeps a moved photo inside its journey's photo folder, so it is still recognised as an uploaded photo", () => {
+    const T = "e0000000-0000-4000-8000-0000000000e1";
+    expect(rotatedPath(`${T}/photos/1766000000000-villa.jpg`, 1767000000000, "ab12cd34")).toBe(`${T}/photos/1767000000000-ab12cd34-villa.jpg`);
+  });
+  it("names documents and photos separately in what the administrator is told", () => {
+    expect(rotationMessage({ ...emptyResult(), moved: 2 })?.text).toBe("2 documents were given a new address.");
+    expect(rotationMessage({ ...emptyResult(), photosMoved: 1 })?.text).toBe("1 photo was given a new address.");
+    expect(rotationMessage({ ...emptyResult(), moved: 1, photosMoved: 3 })?.text).toBe("1 document and 3 photos were given a new address.");
+    expect(rotationMessage({ ...emptyResult(), moved: 2, photosFailed: 1 })).toEqual({ tone: "error", text: 'Access was withdrawn, but 1 photo could not be given a new address. Nothing was lost; use "Try again" under Documents on the journey.' });
+    expect(rotationMessage({ ...emptyResult(), photosHeld: 4 })).toBeNull();
   });
 });
