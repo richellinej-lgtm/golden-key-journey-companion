@@ -3,6 +3,7 @@ import { Alert, Modal, ScrollView, Text, TextInput, View } from "react-native";
 import { usePortal } from "../../lib/portal";
 import { ConciergeButton } from "../../components/concierge-button";
 import { groupExperiences, REQUEST_NOTE } from "../../lib/collections";
+import { RESTRICTED_NOTE } from "../../lib/account-deletion";
 import type { Experience } from "../../lib/model";
 import { dateLabel, experiencePrice, localDate } from "../../lib/model";
 import {
@@ -138,6 +139,7 @@ export default function Experiences() {
             accessibilityLabel="Guests"
           />
           <Body>Special requests</Body>
+          <Body>{RESTRICTED_NOTE}</Body>
           <TextInput
             value={notes}
             onChangeText={setNotes}

@@ -78,7 +78,7 @@ test('default concierge is available, dedicated international numbers remain sup
   assert.equal(conciergeLink('https://untrusted.invalid'), 'https://wa.me/17215840828');
 });
 
-import { canRequestDeletion, isDuplicateDeletion, isAuthenticatedApiFailure, KEPT_ITEMS, DELETION_URL } from '../src/lib/account-deletion.ts';
+import { canRequestDeletion, isDuplicateDeletion, isAuthenticatedApiFailure, KEPT_ITEMS, DELETED_ITEMS, RESTRICTED_NOTE, DELETION_URL } from '../src/lib/account-deletion.ts';
 test('pending and completed deletion requests cannot be resubmitted', ()=>{
   assert.equal(canRequestDeletion(null),true);
   assert.equal(canRequestDeletion('withdrawn'),true);
@@ -101,4 +101,8 @@ test('auth failure only clears a current authenticated API session, not an incor
 test('policy links and accounting wording match the handover', ()=>{
   assert.equal(DELETION_URL,'https://goldenkeyjourney.com/delete-account');
   assert.ok(KEPT_ITEMS.some(item=>item.includes('for as long as accounting and tax law require')));
+  assert.equal(DELETED_ITEMS.length,7);
+  assert.equal(KEPT_ITEMS.length,6);
+  assert.ok(KEPT_ITEMS.some(item=>item.includes('your profile without your name and contact details')));
+  assert.ok(/passport/.test(RESTRICTED_NOTE) && /medical/.test(RESTRICTED_NOTE));
 });

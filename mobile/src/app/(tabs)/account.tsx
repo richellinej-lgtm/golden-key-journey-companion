@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, Text, TextInput, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { usePortal } from "../../lib/portal";
-import { DELETED_ITEMS, KEPT_ITEMS, PRIVACY_URL, DELETION_URL, canRequestDeletion } from "../../lib/account-deletion";
+import { DELETED_ITEMS, KEPT_ITEMS, PRIVACY_URL, DELETION_URL, RESTRICTED_NOTE, canRequestDeletion } from "../../lib/account-deletion";
 import { Body, Button, C, Card, Eyebrow, Heading, Screen, Section, styles, openHttps } from "../../components/ui";
 
 const formatDate = (value: string) => new Date(value).toLocaleDateString("en-US", {
@@ -91,15 +91,17 @@ export default function Account() {
               <Card>
                 <View style={{ padding: 20, gap: 12 }}>
                   <Heading style={{ fontSize: 26 }}>Delete my account</Heading>
-                  <Body>Nothing is deleted straight away. Your concierge completes your request within 30 days. You can withdraw it until then. We confirm completion by email.</Body>
+                  <Body>Nothing is deleted straight away. Your concierge completes your request within 30 days. You can withdraw it until then. When the deletion is completed, one confirmation email is sent to the address your account used.</Body>
                   <Eyebrow>What is deleted</Eyebrow>
                   {DELETED_ITEMS.map(item => <Body key={item}>• {item}</Body>)}
                   <Eyebrow>What we must keep</Eyebrow>
                   {KEPT_ITEMS.map(item => <Body key={item}>• {item}</Body>)}
-                  <Body>Private documents may be retained only for a supplier contract, an open dispute, claim or refund, or a legal requirement. They are deleted when that reason no longer applies.</Body>
-                  <Body>If you have a journey in progress or an open balance, your concierge will contact you before completing the deletion.</Body>
+                  <Body>Private documents of a journey on which you were the only traveller may be kept only for one of these reasons: a booking record needed for a contract with a supplier; an open dispute, claim or refund; an accounting, tax or other legal requirement. The reason is recorded with your request and named in your confirmation email. Golden Key Concierge reviews kept documents and deletes them by hand when the reason no longer applies; deletion is not automatic.</Body>
+                  <Body>An open balance does not by itself stop your request from being completed. If you have a journey in progress or an open balance, your concierge will contact you before completing the deletion; unpaid invoices are kept with your other invoices.</Body>
+                  <Body>Backups, security logs and email records held by our hosting provider, and emails or WhatsApp conversations with your concierge, are not removed straight away. The full account deletion policy explains this.</Body>
                   <Button title="Full account deletion policy" outline onPress={() => void openHttps(DELETION_URL).catch(() => Alert.alert("Unable to open the policy."))} />
                   <Body>Reason (optional)</Body>
+                  <Body>You do not have to give a reason. If you give one, it is your own statement and cannot be rewritten by your concierge or an administrator. {RESTRICTED_NOTE}</Body>
                   <TextInput style={[styles.input, { minHeight: 80, textAlignVertical: "top" }]} multiline maxLength={1000} value={reason} onChangeText={setReason} editable={!busy} accessibilityLabel="Reason (optional)" />
                   <Body>Your password, to confirm it is you</Body>
                   <TextInput style={styles.input} secureTextEntry autoComplete="current-password" autoCapitalize="none" value={password} onChangeText={setPassword} editable={!busy} accessibilityLabel="Confirm your password" />
