@@ -206,3 +206,6 @@
 
 ## Focused Android 1.4.1 account activation — 2 January 2027
 - [x] Activated only approved fictional client richellinej+test@gmail.com; read-back confirms enabled and richellinej+test2@gmail.com still disabled. Journey access and harmless-file availability remain separate device checks; no journey, file, financial, email-control or schedule changes made.
+- [x] Fictional test account richellinej+test@gmail.com switched off again after the 1.4.1 device checks (2 Jan); 14 of 14 focused checks owner-reported PASS; consolidated results and production AAB pre-build review saved in Files (android-1.4.1/)
+- [ ] Owner decision: "The Golden Escape — Review Experience" was changed in the portal on 2 Jan 00:37-00:40 UTC (App Review account unassigned, test account assigned, USD 500 invoice with a voided payment record); restore only on her instruction, needed before any Play submission
+- [ ] Owner: separate approval for the production AAB build (she starts it in Expo); then AAB inspection before any upload
